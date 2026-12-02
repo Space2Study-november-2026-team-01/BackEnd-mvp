@@ -4,6 +4,7 @@ const crypto = require('node:crypto')
 const { getUserByEmail, createUser, privateUpdateUser, getUserById } = require('~/services/user')
 const { verifyGoogleToken } = require('~/services/googleAuth')
 const { createError } = require('~/utils/errorsHelper')
+const { comparePassword, isBcryptHash } = require('~/utils/password')
 const {
   EMAIL_NOT_CONFIRMED,
   INCORRECT_CREDENTIALS,
@@ -60,10 +61,19 @@ const authService = {
       throw createError(401, USER_NOT_FOUND)
     }
 
-    const checkedPassword = password === user.password || isFromGoogle
+    if (!isFromGoogle) {
+      const storedPassword = user.password
+      const passwordMatches = isBcryptHash(storedPassword)
+        ? await comparePassword(password, storedPassword)
+        : password === storedPassword
 
-    if (!checkedPassword) {
-      throw createError(401, INCORRECT_CREDENTIALS)
+      if (!passwordMatches) {
+        throw createError(401, INCORRECT_CREDENTIALS)
+      }
+
+      if (!isBcryptHash(storedPassword)) {
+        await privateUpdateUser(user._id, { password })
+      }
     }
 
     const { _id, lastLoginAs, isFirstLogin, isEmailConfirmed } = user
