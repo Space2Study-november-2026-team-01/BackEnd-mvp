@@ -8,7 +8,7 @@ const Token = require('~/models/token')
 const emailService = require('~/services/email')
 const tokenService = require('~/services/token')
 const errors = require('~/consts/errors')
-const { comparePassword, hashPassword } = require('~/utils/password')
+const { comparePassword, hashPassword, isBcryptHash } = require('~/utils/password')
 
 jest.mock('~/services/email', () => ({
   sendEmail: jest.fn()
@@ -146,6 +146,31 @@ describe('Auth service', () => {
       expect(savedToken.refreshToken).toBe(tokens.refreshToken)
       expect(savedUser.isFirstLogin).toBe(false)
       expect(savedUser.lastLogin).toBeInstanceOf(Date)
+    })
+
+    it('should accept a legacy plaintext password and store its hash', async () => {
+      const user = await User.create(loginUser)
+
+      const tokens = await authService.login(loginUser.email, loginUser.password)
+      const savedUser = await User.findById(user._id).select('+password').lean()
+
+      expect(tokens.accessToken).toEqual(expect.any(String))
+      expect(savedUser.password).not.toBe(loginUser.password)
+      expect(isBcryptHash(savedUser.password)).toBe(true)
+      expect(await comparePassword(loginUser.password, savedUser.password)).toBe(true)
+    })
+
+    it('should reject a wrong legacy plaintext password without rewriting it', async () => {
+      await User.create(loginUser)
+
+      await expect(authService.login(loginUser.email, 'wrong_password')).rejects.toMatchObject({
+        code: errors.INCORRECT_CREDENTIALS.code,
+        status: 401
+      })
+
+      const savedUser = await User.findOne({ email: loginUser.email }).select('+password').lean()
+
+      expect(savedUser.password).toBe(loginUser.password)
     })
 
     it('should throw INCORRECT_CREDENTIALS for invalid password', async () => {
