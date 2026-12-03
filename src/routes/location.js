@@ -6,5 +6,6 @@ const locationController = require('~/controllers/location')
 
 router.use(authMiddleware)
 router.get('/countries', asyncWrapper(locationController.getCountries))
+router.get('/countries/:countryCode/cities', asyncWrapper(locationController.getCities))
 
 module.exports = router

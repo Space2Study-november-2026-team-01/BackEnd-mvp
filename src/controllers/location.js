@@ -6,4 +6,10 @@ const getCountries = async (_req, res) => {
   res.status(200).json(countries)
 }
 
-module.exports = { getCountries }
+const getCities = async (req, res) => {
+  const cities = await locationService.getCities(req.params.countryCode)
+
+  res.status(200).json(cities)
+}
+
+module.exports = { getCountries, getCities }
