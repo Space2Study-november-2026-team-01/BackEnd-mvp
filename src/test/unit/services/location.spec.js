@@ -1,7 +1,8 @@
 const {
   CSC_API_KEY_NOT_CONFIGURED,
   LOCATION_PROVIDER_UNAVAILABLE,
-  LOCATION_PROVIDER_TIMEOUT
+  LOCATION_PROVIDER_TIMEOUT,
+  INVALID_COUNTRY_CODE
 } = require('~/consts/errors')
 
 describe('Location service', () => {
@@ -97,6 +98,45 @@ describe('Location service', () => {
     })
 
     await expect(loadLocationService().getCountries()).rejects.toMatchObject({
+      status: 502,
+      code: LOCATION_PROVIDER_UNAVAILABLE.code
+    })
+  })
+
+  it('fetches cities for a country code in upper case using the configured API key', async () => {
+    const cities = [{ id: 1, name: 'Kyiv' }]
+    global.fetch.mockResolvedValue({
+      ok: true,
+      json: jest.fn().mockResolvedValue(cities)
+    })
+
+    const result = await loadLocationService().getCities('ua')
+
+    expect(result).toEqual(cities)
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://api.countrystatecity.in/v1/countries/UA/cities',
+      expect.objectContaining({
+        headers: { 'X-CSCAPI-KEY': 'test-csc-api-key' },
+        signal: expect.any(AbortSignal)
+      })
+    )
+  })
+
+  it.each(['', 'U', 'UKR', 'U1', '../x', 'UA/cities'])(
+    'rejects the invalid country code "%s" without calling the provider',
+    async (countryCode) => {
+      await expect(loadLocationService().getCities(countryCode)).rejects.toMatchObject({
+        status: 400,
+        code: INVALID_COUNTRY_CODE.code
+      })
+      expect(global.fetch).not.toHaveBeenCalled()
+    }
+  )
+
+  it('maps upstream failures for cities to a sanitized provider error', async () => {
+    global.fetch.mockResolvedValue({ ok: false, status: 500 })
+
+    await expect(loadLocationService().getCities('UA')).rejects.toMatchObject({
       status: 502,
       code: LOCATION_PROVIDER_UNAVAILABLE.code
     })
