@@ -14,7 +14,12 @@ const getAccessToken = async () => {
     const oAuth2Client = new OAuth2(clientId, clientSecret, redirectUri)
 
     oAuth2Client.setCredentials({ refresh_token: refreshToken })
-    const accessToken = await oAuth2Client.getAccessToken()
+    const tokenResponse = await oAuth2Client.getAccessToken()
+    const accessToken = typeof tokenResponse === 'string' ? tokenResponse : tokenResponse?.token
+
+    if (!accessToken) {
+      throw createError(400, API_TOKEN_NOT_RETRIEVED)
+    }
 
     return accessToken
   } catch (err) {
