@@ -127,6 +127,30 @@ const offerAggregateOptions = (query, params) => {
       $unwind: '$author'
     },
     {
+      $lookup: {
+        from: 'categories',
+        localField: 'category',
+        foreignField: '_id',
+        pipeline: [{ $project: { name: 1, appearance: 1 } }],
+        as: 'category'
+      }
+    },
+    {
+      $unwind: { path: '$category', preserveNullAndEmptyArrays: true }
+    },
+    {
+      $lookup: {
+        from: 'subjects',
+        localField: 'subject',
+        foreignField: '_id',
+        pipeline: [{ $project: { name: 1 } }],
+        as: 'subject'
+      }
+    },
+    {
+      $unwind: { path: '$subject', preserveNullAndEmptyArrays: true }
+    },
+    {
       $match: match
     },
     {
