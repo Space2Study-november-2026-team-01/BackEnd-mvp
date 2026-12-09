@@ -42,3 +42,48 @@
  *           type: string
  *           format: date-time
  */
+
+/**
+ * @swagger
+ * tags:
+ *   name: Categories
+ *   description: API for managing categories
+ */
+
+/**
+ * @swagger
+ * /categories:
+ *   post:
+ *     summary: Create a category
+ *     description: Create a category. Only authenticated admins can create categories.
+ *     tags: [Categories]
+ *     security:
+ *       - accessToken: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: Mathematics
+ *               appearance:
+ *                 $ref: '#/components/schemas/CategoryAppearance'
+ *     responses:
+ *       201:
+ *         description: Category created successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Category'
+ *       401:
+ *         description: Unauthorized. Authentication is required.
+ *       403:
+ *         description: Forbidden. Only admins can create categories.
+ *       409:
+ *         description: Category validation failed or category name already exists.
+ */
