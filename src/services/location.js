@@ -2,6 +2,7 @@ const {
   config: { CSC_API_KEY }
 } = require('~/configs/config')
 const { createError } = require('~/utils/errorsHelper')
+const { withCityNames, withCountryNames, localCountries, localUaCities } = require('~/services/place-names')
 const {
   CSC_API_KEY_NOT_CONFIGURED,
   LOCATION_PROVIDER_UNAVAILABLE,
@@ -21,7 +22,7 @@ const getRequestError = (error) => {
   return createError(502, LOCATION_PROVIDER_UNAVAILABLE)
 }
 
-const requestProvider = async (url) => {
+const readProvider = async (url) => {
   if (!CSC_API_KEY) {
     throw createError(500, CSC_API_KEY_NOT_CONFIGURED)
   }
@@ -36,6 +37,14 @@ const requestProvider = async (url) => {
     })
   } catch (error) {
     throw getRequestError(error)
+  }
+
+  if (response.status === 429) {
+    return { quota: true }
+  }
+
+  if (response.status === 403) {
+    return { restricted: true }
   }
 
   if (!response.ok) {
@@ -53,17 +62,103 @@ const requestProvider = async (url) => {
     throw createError(502, LOCATION_PROVIDER_UNAVAILABLE)
   }
 
-  return data
+  return { restricted: false, data }
 }
 
-const getCountries = async () => requestProvider(COUNTRIES_API_URL)
+const requestProvider = async (url) => {
+  const result = await readProvider(url)
+
+  if (result.quota || result.restricted) {
+    const error = createError(502, LOCATION_PROVIDER_UNAVAILABLE)
+    error.quota = Boolean(result.quota)
+    throw error
+  }
+
+  return result.data
+}
+
+const getCitiesThroughStates = async (countryCode) => {
+  const states = await requestProvider(`${COUNTRIES_API_URL}/${countryCode}/states`)
+  const cityLists = await Promise.all(
+    states.map(async (state) => {
+      if (!state?.iso2) {
+        return []
+      }
+
+      try {
+        return await requestProvider(
+          `${COUNTRIES_API_URL}/${countryCode}/states/${encodeURIComponent(state.iso2)}/cities`
+        )
+      } catch {
+        return null
+      }
+    })
+  )
+
+  if (cityLists.length && cityLists.every((list) => list === null)) {
+    throw createError(502, LOCATION_PROVIDER_UNAVAILABLE)
+  }
+
+  const cities = new Map()
+
+  cityLists
+    .flatMap((list) => list || [])
+    .forEach((city) => {
+      if (city?.id == null || !city.name || cities.has(String(city.id))) {
+        return
+      }
+
+      cities.set(String(city.id), city)
+    })
+
+  return [...cities.values()].sort((left, right) => left.name.localeCompare(right.name))
+}
+
+const getCountries = async () => {
+  try {
+    const countries = await requestProvider(COUNTRIES_API_URL)
+
+    return countries.map(withCountryNames)
+  } catch (error) {
+    if (error.quota) {
+      return localCountries()
+    }
+
+    throw error
+  }
+}
 
 const getCities = async (countryCode) => {
   if (!COUNTRY_CODE_REGEX.test(countryCode)) {
     throw createError(400, INVALID_COUNTRY_CODE)
   }
 
-  return requestProvider(`${COUNTRIES_API_URL}/${countryCode.toUpperCase()}/cities`)
+  const code = countryCode.toUpperCase()
+  const direct = await readProvider(`${COUNTRIES_API_URL}/${code}/cities`)
+
+  if (direct.quota) {
+    if (code === 'UA') {
+      return localUaCities()
+    }
+
+    throw createError(502, LOCATION_PROVIDER_UNAVAILABLE)
+  }
+
+  if (!direct.restricted) {
+    return direct.data.map((city) => withCityNames(city, code))
+  }
+
+  try {
+    const cities = await getCitiesThroughStates(code)
+
+    return cities.map((city) => withCityNames(city, code))
+  } catch (error) {
+    if (error.quota && code === 'UA') {
+      return localUaCities()
+    }
+
+    throw error
+  }
 }
 
 module.exports = { getCountries, getCities }
