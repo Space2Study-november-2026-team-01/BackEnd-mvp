@@ -62,4 +62,42 @@ describe('Location routes', () => {
     )
     expect(JSON.stringify(response.body)).not.toContain('test-csc-api-key')
   })
+
+  it('requires authentication before calling the cities provider', async () => {
+    const response = await request(app).get('/locations/countries/UA/cities')
+
+    expect(response.status).toBe(401)
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('returns cities of the selected country from the mocked provider', async () => {
+    const cities = [{ id: 1, name: 'Kyiv' }]
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      json: jest.fn().mockResolvedValue(cities)
+    })
+
+    const response = await request(app)
+      .get('/locations/countries/UA/cities')
+      .set('Cookie', [`accessToken=${getAccessToken()}`])
+
+    expect(response.status).toBe(200)
+    expect(response.body).toEqual(cities)
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://api.countrystatecity.in/v1/countries/UA/cities',
+      expect.objectContaining({
+        headers: { 'X-CSCAPI-KEY': 'test-csc-api-key' }
+      })
+    )
+    expect(JSON.stringify(response.body)).not.toContain('test-csc-api-key')
+  })
+
+  it('returns 400 for an invalid country code without calling the provider', async () => {
+    const response = await request(app)
+      .get('/locations/countries/UKR/cities')
+      .set('Cookie', [`accessToken=${getAccessToken()}`])
+
+    expect(response.status).toBe(400)
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
 })
