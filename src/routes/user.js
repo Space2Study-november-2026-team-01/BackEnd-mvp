@@ -1,6 +1,7 @@
 const router = require('express').Router()
 
 const idValidation = require('~/middlewares/idValidation')
+const upload = require('~/middlewares/multer')
 const asyncWrapper = require('~/middlewares/asyncWrapper')
 const { restrictTo, authMiddleware } = require('~/middlewares/auth')
 const isEntityValid = require('~/middlewares/entityValidation')
@@ -14,6 +15,8 @@ const {
 const params = [{ model: User, idName: 'id' }]
 
 router.use(authMiddleware)
+
+router.post('/photo', upload.single('file'), asyncWrapper(userController.uploadPhoto))
 
 router.param('id', idValidation)
 
