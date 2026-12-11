@@ -2,6 +2,18 @@ jest.mock('~/logger/logger', () => ({
   error: jest.fn()
 }))
 
+jest.mock('~/configs/config', () => {
+  const actual = jest.requireActual('~/configs/config')
+
+  return {
+    ...actual,
+    config: {
+      ...actual.config,
+      CSC_API_KEY: 'test-csc-api-key'
+    }
+  }
+})
+
 const express = require('express')
 const cookieParser = require('cookie-parser')
 const request = require('supertest')
@@ -52,7 +64,7 @@ describe('Location routes', () => {
       .set('Cookie', [`accessToken=${getAccessToken()}`])
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual(countries)
+    expect(response.body).toEqual([{ id: 101, name: 'India', iso2: 'IN', nameUk: 'Індія' }])
     expect(fetchSpy).toHaveBeenCalledWith(
       'https://api.countrystatecity.in/v1/countries',
       expect.objectContaining({
@@ -82,7 +94,7 @@ describe('Location routes', () => {
       .set('Cookie', [`accessToken=${getAccessToken()}`])
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual(cities)
+    expect(response.body).toEqual([{ id: 1, name: 'Kyiv', nameUk: 'Київ' }])
     expect(fetchSpy).toHaveBeenCalledWith(
       'https://api.countrystatecity.in/v1/countries/UA/cities',
       expect.objectContaining({
@@ -121,7 +133,7 @@ describe('Location routes', () => {
       .set('Cookie', [`accessToken=${getAccessToken()}`])
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual(cities)
+    expect(response.body).toEqual([{ id: 1, name: 'Kyiv', nameUk: 'Київ' }])
     expect(fetchSpy).toHaveBeenCalledWith(
       'https://api.countrystatecity.in/v1/countries/UA/cities',
       expect.objectContaining({
