@@ -7,7 +7,8 @@ const getCountries = async (_req, res) => {
 }
 
 const getCities = async (req, res) => {
-  const cities = await locationService.getCities(req.params.countryCode)
+  const countryCode = req.params.countryCode || req.query.countryCode
+  const cities = await locationService.getCities(countryCode)
 
   res.status(200).json(cities)
 }

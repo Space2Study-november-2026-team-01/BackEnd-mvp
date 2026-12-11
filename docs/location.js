@@ -110,3 +110,42 @@
  *       504:
  *         description: The location provider request timed out.
  */
+
+/**
+ * @swagger
+ * /locations/cities:
+ *   get:
+ *     summary: Get cities by a country code query
+ *     description: Same city list as /locations/countries/{countryCode}/cities. The country code is passed as a query parameter.
+ *     tags: [Locations]
+ *     security:
+ *       - accessToken: []
+ *     parameters:
+ *       - in: query
+ *         name: countryCode
+ *         required: true
+ *         schema:
+ *           type: string
+ *           pattern: '^[A-Za-z]{2}$'
+ *         description: Two-letter ISO country code (iso2) from the countries list.
+ *         example: UA
+ *     responses:
+ *       200:
+ *         description: Cities successfully retrieved.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/City'
+ *       400:
+ *         description: Country code must consist of two letters.
+ *       401:
+ *         description: Unauthorized.
+ *       500:
+ *         description: CountryStateCity API key is not configured.
+ *       502:
+ *         description: The location provider is unavailable or returned an invalid response.
+ *       504:
+ *         description: The location provider request timed out.
+ */

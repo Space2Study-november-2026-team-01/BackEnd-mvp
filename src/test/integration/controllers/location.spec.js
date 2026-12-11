@@ -100,4 +100,43 @@ describe('Location routes', () => {
     expect(response.status).toBe(400)
     expect(fetchSpy).not.toHaveBeenCalled()
   })
+
+  it('requires authentication before calling cities by a query country code', async () => {
+    const response = await request(app).get('/locations/cities').query({ countryCode: 'UA' })
+
+    expect(response.status).toBe(401)
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('returns cities when the country code is passed as a query parameter', async () => {
+    const cities = [{ id: 1, name: 'Kyiv' }]
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      json: jest.fn().mockResolvedValue(cities)
+    })
+
+    const response = await request(app)
+      .get('/locations/cities')
+      .query({ countryCode: 'ua' })
+      .set('Cookie', [`accessToken=${getAccessToken()}`])
+
+    expect(response.status).toBe(200)
+    expect(response.body).toEqual(cities)
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://api.countrystatecity.in/v1/countries/UA/cities',
+      expect.objectContaining({
+        headers: { 'X-CSCAPI-KEY': 'test-csc-api-key' }
+      })
+    )
+  })
+
+  it('returns 400 for an invalid query country code without calling the provider', async () => {
+    const response = await request(app)
+      .get('/locations/cities')
+      .query({ countryCode: 'UKR' })
+      .set('Cookie', [`accessToken=${getAccessToken()}`])
+
+    expect(response.status).toBe(400)
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
 })
