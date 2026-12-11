@@ -18,6 +18,8 @@ const offerService = {
         path: 'author',
         select: ['firstName', 'lastName', 'totalReviews', 'averageRating', 'photo', 'professionalSummary', 'FAQ']
       })
+      .populate({ path: 'category', select: ['name', 'appearance'] })
+      .populate({ path: 'subject', select: ['name'] })
       .lean()
       .exec()
 

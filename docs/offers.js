@@ -156,6 +156,31 @@
  *                       status:
  *                         type: string
  *                         enum: [active, draft, closed]
+ *                       category:
+ *                         type: object
+ *                         description: Offer category. Absent for offers created without one.
+ *                         properties:
+ *                           _id:
+ *                             type: string
+ *                           name:
+ *                             type: string
+ *                             example: Languages
+ *                           appearance:
+ *                             type: object
+ *                             properties:
+ *                               icon:
+ *                                 type: string
+ *                               color:
+ *                                 type: string
+ *                       subject:
+ *                         type: object
+ *                         description: Offer subject. Absent for offers created without one.
+ *                         properties:
+ *                           _id:
+ *                             type: string
+ *                           name:
+ *                             type: string
+ *                             example: English
  *                       createdAt:
  *                         type: string
  *                         format: date-time
