@@ -79,6 +79,36 @@ describe('Category controller', () => {
       })
     })
 
+    it('should trim category names and reject names that differ only by case', async () => {
+      await Category.syncIndexes()
+
+      const response = await app
+        .post(endpointUrl)
+        .send({ name: '  Physics  ' })
+        .set('Cookie', [`accessToken=${adminAccessToken}`])
+
+      expect(response.statusCode).toBe(201)
+      expect(response.body.name).toBe('Physics')
+
+      const duplicateResponse = await app
+        .post(endpointUrl)
+        .send({ name: 'physics' })
+        .set('Cookie', [`accessToken=${adminAccessToken}`])
+
+      expect(duplicateResponse.statusCode).toBe(409)
+      expect(await Category.countDocuments()).toBe(1)
+    })
+
+    it('should reject a category name containing only whitespace', async () => {
+      const response = await app
+        .post(endpointUrl)
+        .send({ name: '   ' })
+        .set('Cookie', [`accessToken=${adminAccessToken}`])
+
+      expect(response.statusCode).toBe(409)
+      expect(await Category.countDocuments()).toBe(0)
+    })
+
     it('should reject a request without authentication', async () => {
       const response = await app.post(endpointUrl).send(categoryData)
 

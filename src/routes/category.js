@@ -8,9 +8,6 @@ const {
   roles: { ADMIN }
 } = require('~/consts/auth')
 
-router.use(authMiddleware)
-router.use(restrictTo(ADMIN))
-
-router.post('/', asyncWrapper(categoryController.createCategory))
+router.post('/', authMiddleware, restrictTo(ADMIN), asyncWrapper(categoryController.createCategory))
 
 module.exports = router

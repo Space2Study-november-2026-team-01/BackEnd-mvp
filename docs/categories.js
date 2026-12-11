@@ -22,7 +22,7 @@
  *
  *     Category:
  *       type: object
- *       description: Category model. The name is required and must be unique.
+ *       description: Category model. The name is required, trimmed, and unique regardless of case.
  *       required:
  *         - name
  *       properties:
@@ -31,7 +31,7 @@
  *           example: 65f123456789012345678901
  *         name:
  *           type: string
- *           description: Unique category name.
+ *           description: Unique category name. Leading/trailing whitespace is trimmed and uniqueness is case-insensitive.
  *           example: Mathematics
  *         appearance:
  *           $ref: '#/components/schemas/CategoryAppearance'
