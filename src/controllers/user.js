@@ -1,5 +1,6 @@
 const userService = require('~/services/user')
-const { createForbiddenError } = require('~/utils/errorsHelper')
+const { uploadImage } = require('~/services/cloudinary')
+const { createError, createForbiddenError } = require('~/utils/errorsHelper')
 const createAggregateOptions = require('~/utils/users/createAggregateOptions')
 
 const getUsers = async (req, res) => {
@@ -31,6 +32,27 @@ const updateUser = async (req, res) => {
   res.status(204).end()
 }
 
+const uploadPhoto = async (req, res) => {
+  if (!req.file) {
+    throw createError(400, {
+      code: 'PHOTO_UPLOAD_FAILED',
+      message: 'Photo file is missing'
+    })
+  }
+
+  const allowed = ['image/jpeg', 'image/png']
+  if (!allowed.includes(req.file.mimetype)) {
+    throw createError(400, {
+      code: 'PHOTO_UPLOAD_FAILED',
+      message: 'Only PNG and JPEG photos can be saved'
+    })
+  }
+
+  const photo = await uploadImage(req.file)
+
+  res.status(200).json({ photo })
+}
+
 const updateStatus = async (req, res) => {
   const { id } = req.params
   const updateData = req.body
@@ -53,5 +75,6 @@ module.exports = {
   getUserById,
   deleteUser,
   updateUser,
+  uploadPhoto,
   updateStatus
 }
