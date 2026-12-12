@@ -30,3 +30,39 @@
  *           format: date-time
  *           example: 2026-11-21T16:00:00.000Z
  */
+
+/**
+ * @swagger
+ * tags:
+ *   name: Subjects
+ *   description: API for managing subjects
+ */
+
+/**
+ * @swagger
+ * /subjects/{id}:
+ *   delete:
+ *     summary: Delete a subject
+ *     description: Delete a subject by its ID. Only administrators can perform this action.
+ *     tags: [Subjects]
+ *     security:
+ *       - accessToken: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Subject ID.
+ *     responses:
+ *       204:
+ *         description: Subject deleted successfully.
+ *       400:
+ *         description: Invalid subject ID.
+ *       401:
+ *         description: Unauthorized. Authentication is required.
+ *       403:
+ *         description: Forbidden. Only administrators can delete subjects.
+ *       404:
+ *         description: Subject not found.
+ */
