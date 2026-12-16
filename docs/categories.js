@@ -87,3 +87,35 @@
  *       409:
  *         description: Category validation failed or category name already exists.
  */
+
+/**
+ * @swagger
+ * /categories/{id}:
+ *   get:
+ *     summary: Get a category by ID
+ *     description: Any authenticated user can retrieve a category.
+ *     tags: [Categories]
+ *     security:
+ *       - accessToken: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Category ID
+ *         example: 65f123456789012345678901
+ *     responses:
+ *       200:
+ *         description: Category retrieved successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Category'
+ *       400:
+ *         description: Invalid category ID.
+ *       401:
+ *         description: Unauthorized. Authentication is required.
+ *       404:
+ *         description: Category not found.
+ */
