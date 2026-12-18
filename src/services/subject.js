@@ -9,6 +9,15 @@ const subjectService = {
     if (!subject) {
       throw createError(404, DOCUMENT_NOT_FOUND([Subject.modelName]))
     }
+  },
+
+  createSubject: async (data) => {
+    const { name, category } = data
+
+    return await Subject.create({
+      name,
+      category
+    })
   }
 }
 

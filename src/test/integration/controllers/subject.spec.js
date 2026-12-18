@@ -45,6 +45,8 @@ describe('Subject routes', () => {
   })
 
   beforeEach(async () => {
+    await Subject.createIndexes()
+
     category = await Category.create({ name: 'Mathematics' })
 
     subject = await Subject.create({
@@ -94,5 +96,87 @@ describe('Subject routes', () => {
     const response = await request(app).delete(`/subjects/${subject._id}`)
 
     expect(response.status).toBe(401)
+  })
+
+  it('should create a subject as admin', async () => {
+    const response = await request(app)
+      .post('/subjects')
+      .set('Cookie', [`accessToken=${getAccessToken(ADMIN)}`])
+      .send({
+        name: 'Geometry',
+        category: category._id
+      })
+
+    expect(response.status).toBe(201)
+    expect(response.body.name).toBe('Geometry')
+    expect(response.body.category).toBe(category._id.toString())
+
+    const createdSubject = await Subject.findOne({ name: 'Geometry' })
+    expect(createdSubject).not.toBeNull()
+  })
+
+  it('should require authentication to create a subject', async () => {
+    const response = await request(app).post('/subjects').send({
+      name: 'Geometry',
+      category: category._id
+    })
+
+    expect(response.status).toBe(401)
+  })
+
+  it('should forbid subject creation for a student', async () => {
+    const response = await request(app)
+      .post('/subjects')
+      .set('Cookie', [`accessToken=${getAccessToken(STUDENT)}`])
+      .send({
+        name: 'Geometry',
+        category: category._id
+      })
+
+    expect(response.status).toBe(403)
+  })
+
+  it('should return 400 if subject name is missing', async () => {
+    const response = await request(app)
+      .post('/subjects')
+      .set('Cookie', [`accessToken=${getAccessToken(ADMIN)}`])
+      .send({ category: category._id })
+
+    expect(response.status).toBe(409)
+  })
+
+  it('should return 400 if category is missing', async () => {
+    const response = await request(app)
+      .post('/subjects')
+      .set('Cookie', [`accessToken=${getAccessToken(ADMIN)}`])
+      .send({ name: 'Geometry' })
+
+    expect(response.status).toBe(409)
+  })
+
+  it('should return 404 if category does not exist', async () => {
+    const nonExistentCategoryId = new mongoose.Types.ObjectId()
+
+    const response = await request(app)
+      .post('/subjects')
+      .set('Cookie', [`accessToken=${getAccessToken(ADMIN)}`])
+      .send({
+        name: 'Geometry',
+        category: nonExistentCategoryId
+      })
+
+    expect(response.status).toBe(404)
+  })
+
+  it('should return an error if subject name already exists', async () => {
+    const response = await request(app)
+      .post('/subjects')
+      .set('Cookie', [`accessToken=${getAccessToken(ADMIN)}`])
+      .send({
+        name: 'Algebra',
+        category: category._id
+      })
+
+    expect(response.status).toBe(409)
   })
 })

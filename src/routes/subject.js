@@ -8,11 +8,18 @@ const { authMiddleware, restrictTo } = require('~/middlewares/auth')
 const idValidation = require('~/middlewares/idValidation')
 const isEntityValid = require('~/middlewares/entityValidation')
 const asyncWrapper = require('~/middlewares/asyncWrapper')
+const Category = require('~/models/category')
 
 const router = express.Router()
 
 router.use(authMiddleware)
 router.use(restrictTo(ADMIN))
+
+router.post(
+  '/',
+  isEntityValid({ body: [{ model: Category, idName: 'category' }] }),
+  asyncWrapper(subjectController.createSubject)
+)
 
 router.delete(
   '/:id',

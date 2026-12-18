@@ -66,3 +66,49 @@
  *       404:
  *         description: Subject not found.
  */
+
+/**
+ * @swagger
+ * /subjects:
+ *   post:
+ *     summary: Create a subject
+ *     description: Create a new subject. Only administrators can perform this action.
+ *     tags: [Subjects]
+ *     security:
+ *       - accessToken: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - category
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 description: Unique name of the subject.
+ *                 example: Algebra
+ *               category:
+ *                 type: string
+ *                 description: ID of the category the subject belongs to.
+ *                 example: 64f1c2a9e4b0a1b2c3d4e5f7
+ *     responses:
+ *       201:
+ *         description: Subject created successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Subject'
+ *       400:
+ *         description: Invalid subject data.
+ *       401:
+ *         description: Unauthorized. Authentication is required.
+ *       403:
+ *         description: Forbidden. Only administrators can create subjects.
+ *       404:
+ *         description: Category not found.
+ *       409:
+ *         description: Subject with this name already exists.
+ */
