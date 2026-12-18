@@ -3,8 +3,7 @@ const getCategoriesOptions = require('~/utils/getCategoriesOption')
 const getMatchOptions = require('~/utils/getMatchOptions')
 const getRegex = require('~/utils/getRegex')
 const getSortOptions = require('~/utils/getSortOptions')
-
-const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const escapeRegex = require('~/utils/escapeRegex')
 
 const getQuestions = async (req, res) => {
   const { id: author } = req.user
