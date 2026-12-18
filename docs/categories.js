@@ -53,6 +53,24 @@
 /**
  * @swagger
  * /categories:
+ *   get:
+ *     summary: Get all categories
+ *     description: Retrieve all categories. Available to all authenticated users.
+ *     tags: [Categories]
+ *     security:
+ *       - accessToken: []
+ *     responses:
+ *       200:
+ *         description: Categories retrieved successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Category'
+ *       401:
+ *         description: Unauthorized. Authentication is required.
+ *
  *   post:
  *     summary: Create a category
  *     description: Create a category. Only authenticated admins can create categories.
