@@ -3,8 +3,10 @@ const testUserAuthentication = require('~/utils/testUserAuth')
 const Category = require('~/models/category')
 
 const {
-  roles: { ADMIN }
+  roles: { ADMIN, TUTOR }
 } = require('~/consts/auth')
+const { BAD_REQUEST } = require('~/consts/errors')
+const { expectError } = require('~/test/helpers')
 
 const endpointUrl = '/categories/'
 
@@ -17,6 +19,18 @@ const studentUserData = {
   FAQ: { student: [{ question: 'question1', answer: 'answer1' }] },
   isEmailConfirmed: true,
   lastLoginAs: 'student'
+}
+
+const tutorUserData = {
+  role: TUTOR,
+  firstName: 'Tutor',
+  lastName: 'Tester',
+  email: 'tutor.category.test@gmail.com',
+  password: 'Qwerty123@',
+  appLanguage: 'en',
+  isEmailConfirmed: true,
+  lastLogin: new Date().toJSON(),
+  lastLoginAs: TUTOR
 }
 
 const categoryData = {
@@ -147,6 +161,58 @@ describe('Category controller', () => {
 
       expect(response.statusCode).toBe(409)
       expect(await Category.countDocuments()).toBe(1)
+    })
+  })
+
+  describe(`GET ${endpointUrl}names`, () => {
+    it('should return category IDs and names for a student', async () => {
+      const category = await Category.create({ name: 'Mathematics' })
+
+      const response = await app.get(`${endpointUrl}names`).set('Cookie', [`accessToken=${studentAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toEqual([
+        {
+          _id: category._id.toString(),
+          name: category.name
+        }
+      ])
+    })
+
+    it('should return an empty array when no categories exist', async () => {
+      const response = await app.get(`${endpointUrl}names`).set('Cookie', [`accessToken=${studentAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toEqual([])
+    })
+
+    it('should allow tutors to retrieve category names', async () => {
+      const tutorAccessToken = await testUserAuthentication(app, tutorUserData)
+
+      const response = await app.get(`${endpointUrl}names`).set('Cookie', [`accessToken=${tutorAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+    })
+
+    it('should reject a request without authentication', async () => {
+      const response = await app.get(`${endpointUrl}names`)
+
+      expect(response.statusCode).toBe(401)
+    })
+
+    it('should reject users with unauthorized roles', async () => {
+      const response = await app.get(`${endpointUrl}names`).set('Cookie', [`accessToken=${adminAccessToken}`])
+
+      expect(response.statusCode).toBe(403)
+    })
+
+    it('should reject unsupported query parameters', async () => {
+      const response = await app
+        .get(`${endpointUrl}names`)
+        .query({ name: 'math' })
+        .set('Cookie', [`accessToken=${studentAccessToken}`])
+
+      expectError(400, BAD_REQUEST, response)
     })
   })
 })
