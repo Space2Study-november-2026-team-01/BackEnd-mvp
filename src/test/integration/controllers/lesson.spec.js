@@ -1,0 +1,254 @@
+const { serverInit, serverCleanup, stopServer } = require('~/test/setup')
+const { expectError } = require('~/test/helpers')
+const { UNAUTHORIZED, FORBIDDEN, NOT_FOUND, BAD_REQUEST } = require('~/consts/errors')
+const testUserAuthentication = require('~/utils/testUserAuth')
+const TokenService = require('~/services/token')
+const ResourcesCategory = require('~/models/resourcesCategory')
+const { roles } = require('~/consts/auth')
+const User = require('~/models/user')
+const { hashPassword } = require('~/utils/password')
+
+const endpointUrl = '/lessons/'
+
+const testLessonData = {
+  title: 'Introduction to JavaScript',
+  description: 'Learn the basics of JavaScript programming.',
+  content: 'JavaScript is a programming language used to create interactive web pages. '.repeat(2)
+}
+
+const studentUserData = {
+  role: roles.STUDENT,
+  firstName: 'Yamada',
+  lastName: 'Kizen',
+  email: 'yamakai@gmail.com',
+  password: 'ninpopass',
+  appLanguage: 'en',
+  isEmailConfirmed: true,
+  lastLogin: new Date().toJSON(),
+  lastLoginAs: roles.STUDENT
+}
+
+const tutorUserData = {
+  role: roles.TUTOR,
+  firstName: 'Test',
+  lastName: 'Tutor',
+  email: 'test.tutor.lesson@gmail.com',
+  password: 'Qwerty123@',
+  appLanguage: 'en',
+  isEmailConfirmed: true,
+  lastLogin: new Date().toJSON(),
+  lastLoginAs: roles.TUTOR
+}
+
+const adminUserData = {
+  role: roles.ADMIN,
+  firstName: 'Test',
+  lastName: 'Admin',
+  email: 'test.admin.lesson@gmail.com',
+  password: 'Qwerty123@',
+  appLanguage: 'en',
+  isEmailConfirmed: true,
+  lastLogin: new Date().toJSON(),
+  lastLoginAs: roles.ADMIN
+}
+
+describe('Lesson controller', () => {
+  let app, server
+  let accessToken, adminAccessToken, studentAccessToken
+  let currentUser
+
+  beforeAll(async () => {
+    ;({ app, server } = await serverInit())
+  })
+
+  beforeEach(async () => {
+    accessToken = await testUserAuthentication(app, tutorUserData)
+    adminAccessToken = await testUserAuthentication(app, adminUserData)
+    studentAccessToken = await testUserAuthentication(app, studentUserData)
+
+    currentUser = TokenService.validateAccessToken(accessToken)
+  })
+
+  afterEach(async () => {
+    await serverCleanup()
+  })
+
+  afterAll(async () => {
+    await stopServer(server)
+  })
+
+  describe(`POST ${endpointUrl}`, () => {
+    it('should create a new lesson without category', async () => {
+      const response = await app.post(endpointUrl).send(testLessonData).set('Cookie', `accessToken=${accessToken}`)
+
+      expect(response.statusCode).toBe(201)
+
+      expect(response.body).toMatchObject({
+        _id: expect.any(String),
+        createdAt: expect.any(String),
+        updatedAt: expect.any(String),
+        author: currentUser.id,
+        category: null,
+        resourceType: 'lessons',
+        ...testLessonData
+      })
+    })
+
+    it('should create a new lesson with category', async () => {
+      const category = await ResourcesCategory.create({
+        name: 'JavaScript',
+        author: currentUser.id
+      })
+
+      const response = await app
+        .post(endpointUrl)
+        .send({
+          ...testLessonData,
+          category: category._id
+        })
+        .set('Cookie', `accessToken=${accessToken}`)
+
+      expect(response.statusCode).toBe(201)
+
+      expect(response.body).toMatchObject({
+        _id: expect.any(String),
+        createdAt: expect.any(String),
+        updatedAt: expect.any(String),
+        author: currentUser.id,
+        category: category._id.toString(),
+        resourceType: 'lessons',
+        ...testLessonData
+      })
+    })
+
+    it('should not create a lesson with another tutor category', async () => {
+      const anotherTutor = await User.create({
+        ...tutorUserData,
+        email: 'another.tutor.lesson@gmail.com',
+        password: await hashPassword(tutorUserData.password)
+      })
+
+      const category = await ResourcesCategory.create({
+        name: 'JavaScript',
+        author: anotherTutor._id
+      })
+
+      const response = await app
+        .post(endpointUrl)
+        .send({
+          ...testLessonData,
+          category: category._id
+        })
+        .set('Cookie', `accessToken=${accessToken}`)
+
+      expect(response.status).toBe(403)
+      expectError(403, FORBIDDEN, response)
+    })
+
+    it('should allow admin to create a lesson with another tutor category', async () => {
+      const anotherTutor = await User.create({
+        ...tutorUserData,
+        email: 'another.tutor.admin.lesson@gmail.com',
+        password: await hashPassword(tutorUserData.password)
+      })
+
+      const category = await ResourcesCategory.create({
+        name: 'JavaScript',
+        author: anotherTutor._id
+      })
+
+      const response = await app
+        .post(endpointUrl)
+        .send({
+          ...testLessonData,
+          category: category._id
+        })
+        .set('Cookie', `accessToken=${adminAccessToken}`)
+
+      expect(response.statusCode).toBe(201)
+
+      expect(response.body).toMatchObject({
+        _id: expect.any(String),
+        author: expect.any(String),
+        category: category._id.toString(),
+        resourceType: 'lessons',
+        ...testLessonData
+      })
+    })
+
+    it('should return 404 if category does not exist', async () => {
+      const nonExistentCategoryId = '507f1f77bcf86cd799439011'
+
+      const response = await app
+        .post(endpointUrl)
+        .send({
+          ...testLessonData,
+          category: nonExistentCategoryId
+        })
+        .set('Cookie', `accessToken=${accessToken}`)
+
+      expect(response.status).toBe(404)
+      expectError(404, NOT_FOUND, response)
+    })
+
+    it('should return 400 if category ID is invalid', async () => {
+      const response = await app
+        .post(endpointUrl)
+        .send({
+          ...testLessonData,
+          category: 'invalid-id'
+        })
+        .set('Cookie', `accessToken=${accessToken}`)
+
+      expect(response.status).toBe(400)
+      expectError(400, BAD_REQUEST, response)
+    })
+
+    it('should not allow student to create a lesson', async () => {
+      const response = await app
+        .post(endpointUrl)
+        .send(testLessonData)
+        .set('Cookie', `accessToken=${studentAccessToken}`)
+
+      expect(response.status).toBe(403)
+      expectError(403, FORBIDDEN, response)
+    })
+
+    it('should not allow unauthorized user to create a lesson', async () => {
+      const response = await app.post(endpointUrl).send(testLessonData)
+
+      expect(response.status).toBe(401)
+      expectError(401, UNAUTHORIZED, response)
+    })
+
+    it('should return 409 if title is missing', async () => {
+      const data = { ...testLessonData }
+      delete data.title
+
+      const response = await app.post(endpointUrl).send(data).set('Cookie', `accessToken=${accessToken}`)
+
+      expect(response.status).toBe(409)
+      expect(response.body.code).toBe('VALIDATION_ERROR')
+    })
+
+    it('should return 409 if description is missing', async () => {
+      const data = { ...testLessonData }
+      delete data.description
+
+      const response = await app.post(endpointUrl).send(data).set('Cookie', `accessToken=${accessToken}`)
+
+      expect(response.status).toBe(409)
+      expect(response.body.code).toBe('VALIDATION_ERROR')
+    })
+
+    it('should return 409 if content is missing', async () => {
+      const data = { ...testLessonData }
+      delete data.content
+
+      const response = await app.post(endpointUrl).send(data).set('Cookie', `accessToken=${accessToken}`)
+
+      expect(response.status).toBe(409)
+      expect(response.body.code).toBe('VALIDATION_ERROR')
+    })
+  })
+})
