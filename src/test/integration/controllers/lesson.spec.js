@@ -141,6 +141,7 @@ describe('Lesson controller', () => {
         })
         .set('Cookie', `accessToken=${accessToken}`)
 
+      expect(response.status).toBe(403)
       expectError(403, FORBIDDEN, response)
     })
 
@@ -186,6 +187,7 @@ describe('Lesson controller', () => {
         })
         .set('Cookie', `accessToken=${accessToken}`)
 
+      expect(response.status).toBe(404)
       expectError(404, NOT_FOUND, response)
     })
 
@@ -198,6 +200,7 @@ describe('Lesson controller', () => {
         })
         .set('Cookie', `accessToken=${accessToken}`)
 
+      expect(response.status).toBe(400)
       expectError(400, BAD_REQUEST, response)
     })
 
@@ -207,12 +210,14 @@ describe('Lesson controller', () => {
         .send(testLessonData)
         .set('Cookie', `accessToken=${studentAccessToken}`)
 
+      expect(response.status).toBe(403)
       expectError(403, FORBIDDEN, response)
     })
 
     it('should not allow unauthorized user to create a lesson', async () => {
       const response = await app.post(endpointUrl).send(testLessonData)
 
+      expect(response.status).toBe(401)
       expectError(401, UNAUTHORIZED, response)
     })
 
