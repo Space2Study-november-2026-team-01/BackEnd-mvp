@@ -13,19 +13,28 @@ const Category = require('~/models/category')
 const router = express.Router()
 
 router.use(authMiddleware)
-router.use(restrictTo(ADMIN))
+
+router.get('/', asyncWrapper(subjectController.getSubjects))
 
 router.post(
   '/',
+  restrictTo(ADMIN),
   isEntityValid({ body: [{ model: Category, idName: 'category' }] }),
   asyncWrapper(subjectController.createSubject)
 )
 
 router.delete(
   '/:id',
-  idValidation,
+  restrictTo(ADMIN),
+  (req, res, next) => idValidation(req, res, next, req.params.id),
   isEntityValid({ params: [{ model: Subject, idName: 'id' }] }),
   asyncWrapper(subjectController.deleteSubject)
+)
+
+router.get(
+  '/:id',
+  (req, res, next) => idValidation(req, res, next, req.params.id),
+  asyncWrapper(subjectController.getSubjectById)
 )
 
 module.exports = router

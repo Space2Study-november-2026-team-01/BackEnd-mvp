@@ -22,7 +22,7 @@ const {
 } = require('~/configs/config')
 
 const {
-  roles: { ADMIN, STUDENT }
+  roles: { ADMIN, STUDENT, TUTOR }
 } = require('~/consts/auth')
 
 const app = express()
@@ -61,6 +61,41 @@ describe('Subject routes', () => {
 
   afterAll(async () => {
     await mongoose.connection.close()
+  })
+
+  it('should get all subjects as admin', async () => {
+    const response = await request(app)
+      .get('/subjects')
+      .set('Cookie', [`accessToken=${getAccessToken(ADMIN)}`])
+
+    expect(response.status).toBe(200)
+    expect(response.body).toHaveLength(1)
+    expect(response.body[0].name).toBe('Algebra')
+    expect(response.body[0].category).toBe(category._id.toString())
+  })
+
+  it('should get all subjects as tutor', async () => {
+    const response = await request(app)
+      .get('/subjects')
+      .set('Cookie', [`accessToken=${getAccessToken(TUTOR)}`])
+
+    expect(response.status).toBe(200)
+    expect(response.body).toHaveLength(1)
+  })
+
+  it('should get all subjects as student', async () => {
+    const response = await request(app)
+      .get('/subjects')
+      .set('Cookie', [`accessToken=${getAccessToken(STUDENT)}`])
+
+    expect(response.status).toBe(200)
+    expect(response.body).toHaveLength(1)
+  })
+
+  it('should require authentication to get subjects', async () => {
+    const response = await request(app).get('/subjects')
+
+    expect(response.status).toBe(401)
   })
 
   it('should delete a subject as admin', async () => {
@@ -178,5 +213,57 @@ describe('Subject routes', () => {
       })
 
     expect(response.status).toBe(409)
+  })
+
+  it('should get a subject by id', async () => {
+    const response = await request(app)
+      .get(`/subjects/${subject._id}`)
+      .set('Cookie', [`accessToken=${getAccessToken(ADMIN)}`])
+
+    expect(response.status).toBe(200)
+    expect(response.body.name).toBe(subject.name)
+    expect(response.body.category).toBe(category._id.toString())
+  })
+
+  it('should allow tutor to get a subject by id', async () => {
+    const response = await request(app)
+      .get(`/subjects/${subject._id}`)
+      .set('Cookie', [`accessToken=${getAccessToken(TUTOR)}`])
+
+    expect(response.status).toBe(200)
+    expect(response.body.name).toBe(subject.name)
+  })
+
+  it('should allow student to get a subject by id', async () => {
+    const response = await request(app)
+      .get(`/subjects/${subject._id}`)
+      .set('Cookie', [`accessToken=${getAccessToken(STUDENT)}`])
+
+    expect(response.status).toBe(200)
+    expect(response.body.name).toBe(subject.name)
+  })
+
+  it('should return 404 if subject by id does not exist', async () => {
+    const nonExistentId = new mongoose.Types.ObjectId()
+
+    const response = await request(app)
+      .get(`/subjects/${nonExistentId}`)
+      .set('Cookie', [`accessToken=${getAccessToken(ADMIN)}`])
+
+    expect(response.status).toBe(404)
+  })
+
+  it('should return 400 if subject ID is invalid', async () => {
+    const response = await request(app)
+      .get('/subjects/invalid-id')
+      .set('Cookie', [`accessToken=${getAccessToken(ADMIN)}`])
+
+    expect(response.status).toBe(400)
+  })
+
+  it('should return 401 if user is not authenticated', async () => {
+    const response = await request(app).get(`/subjects/${subject._id}`)
+
+    expect(response.status).toBe(401)
   })
 })

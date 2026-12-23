@@ -14,4 +14,18 @@ const createSubject = async (req, res) => {
   res.status(201).json(subject)
 }
 
-module.exports = { deleteSubject, createSubject }
+const getSubjects = async (_req, res) => {
+  const subjects = await subjectService.getSubjects()
+
+  res.status(200).json(subjects)
+}
+
+const getSubjectById = async (req, res) => {
+  const { id } = req.params
+
+  const subject = await subjectService.getSubjectById(id)
+
+  res.status(200).json(subject)
+}
+
+module.exports = { deleteSubject, createSubject, getSubjects, getSubjectById }
