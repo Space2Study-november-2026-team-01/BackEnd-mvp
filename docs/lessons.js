@@ -56,3 +56,40 @@
  *           format: date-time
  *           example: '2026-01-15T10:30:00.000Z'
  */
+
+/**
+ * @swagger
+ * tags:
+ *   name: Lessons
+ *   description: API for managing lessons
+ */
+
+/**
+ * @swagger
+ * /lessons/{id}:
+ *   delete:
+ *     summary: Delete a lesson
+ *     description: Delete a lesson by ID. Only authenticated tutors and admins can delete lessons.
+ *     tags: [Lessons]
+ *     security:
+ *       - accessToken: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Lesson ID
+ *         schema:
+ *           type: string
+ *           example: 65f123456789012345678901
+ *     responses:
+ *       204:
+ *         description: Lesson deleted successfully.
+ *       400:
+ *         description: Invalid lesson ID.
+ *       401:
+ *         description: Unauthorized. Authentication is required.
+ *       403:
+ *         description: Forbidden. Only tutors and admins can delete lessons.
+ *       404:
+ *         description: Lesson not found.
+ */
