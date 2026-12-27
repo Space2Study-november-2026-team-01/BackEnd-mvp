@@ -9,6 +9,7 @@ const resourcesCategory = require('~/routes/resourcesCategory')
 const category = require('~/routes/category')
 const offer = require('~/routes/offer')
 const location = require('~/routes/location')
+const lesson = require('~/routes/lesson')
 
 router.use('/auth', auth)
 router.use('/users', user)
@@ -19,5 +20,6 @@ router.use('/resources-categories', resourcesCategory)
 router.use('/categories', category)
 router.use('/offers', offer)
 router.use('/locations', location)
+router.use('/lessons', lesson)
 
 module.exports = router
