@@ -143,11 +143,89 @@ describe('Offer service', () => {
         price: 100
       })
 
-      await offerService.deleteOffer(offer._id)
+      await offerService.deleteOffer(offer._id, author._id)
 
       const deletedOffer = await Offer.findById(offer._id)
 
       expect(deletedOffer).toBeNull()
+    })
+  })
+
+  describe('updateOffer', () => {
+    it('should update offer by author', async () => {
+      const author = await User.create({
+        role: ['tutor'],
+        firstName: 'Test',
+        lastName: 'Author',
+        email: 'test.author@gmail.com',
+        password: 'testpass_135'
+      })
+
+      const offer = await offerService.createOffer(author._id, 'tutor', {
+        title: 'English lessons',
+        price: 100
+      })
+
+      await offerService.updateOffer(offer._id, author._id, {
+        title: 'Updated English lessons'
+      })
+
+      const updatedOffer = await Offer.findById(offer._id)
+
+      expect(updatedOffer.title).toBe('Updated English lessons')
+    })
+
+    it('should forbid updating an offer by a non-author', async () => {
+      const author = await User.create({
+        role: ['tutor'],
+        firstName: 'Author',
+        lastName: 'Test',
+        email: 'author@gmail.com',
+        password: 'testpass_135'
+      })
+
+      const anotherUser = await User.create({
+        role: ['tutor'],
+        firstName: 'Another',
+        lastName: 'User',
+        email: 'another@gmail.com',
+        password: 'testpass_135'
+      })
+
+      const offer = await offerService.createOffer(author._id, 'tutor', {
+        title: 'English lessons',
+        price: 100
+      })
+
+      await expect(
+        offerService.updateOffer(offer._id, anotherUser._id, {
+          title: 'Updated English lessons'
+        })
+      ).rejects.toMatchObject({ status: 403 })
+    })
+    it('should forbid deleting an offer by a non-author', async () => {
+      const author = await User.create({
+        role: ['tutor'],
+        firstName: 'Author',
+        lastName: 'Test',
+        email: 'author@gmail.com',
+        password: 'testpass_135'
+      })
+
+      const anotherUser = await User.create({
+        role: ['tutor'],
+        firstName: 'Another',
+        lastName: 'User',
+        email: 'another@gmail.com',
+        password: 'testpass_135'
+      })
+
+      const offer = await offerService.createOffer(author._id, 'tutor', {
+        title: 'English lessons',
+        price: 100
+      })
+
+      await expect(offerService.deleteOffer(offer._id, anotherUser._id)).rejects.toMatchObject({ status: 403 })
     })
   })
 })

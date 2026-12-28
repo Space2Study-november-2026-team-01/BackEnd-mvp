@@ -57,6 +57,14 @@ const offerService = {
 
     const offer = await Offer.findById(id)
 
+    if (!offer) {
+      throw createError(404, DOCUMENT_NOT_FOUND('Offer'))
+    }
+
+    if (offer.author.toString() !== currentUserId.toString()) {
+      throw createError(403, 'You are not authorized to update this offer')
+    }
+
     for (let field in filteredUpdateData) {
       offer[field] = filteredUpdateData[field]
     }
@@ -65,8 +73,18 @@ const offerService = {
     await offer.save()
   },
 
-  deleteOffer: async (id) => {
-    await Offer.findByIdAndRemove(id).exec()
+  deleteOffer: async (id, currentUserId) => {
+    const offer = await Offer.findById(id)
+
+    if (!offer) {
+      throw createError(404, DOCUMENT_NOT_FOUND('Offer'))
+    }
+
+    if (offer.author.toString() !== currentUserId.toString()) {
+      throw createError(403, 'You are not authorized to delete this offer')
+    }
+
+    await offer.deleteOne()
   }
 }
 
