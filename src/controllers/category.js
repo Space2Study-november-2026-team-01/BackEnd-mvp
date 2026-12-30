@@ -1,4 +1,5 @@
 const categoryService = require('~/services/category')
+const { createBadRequestError } = require('~/utils/errorsHelper')
 
 const createCategory = async (req, res) => {
   const data = req.body
@@ -8,6 +9,17 @@ const createCategory = async (req, res) => {
   res.status(201).json(newCategory)
 }
 
+const getCategoriesNames = async (req, res) => {
+  if (Object.keys(req.query).length) {
+    throw createBadRequestError()
+  }
+
+  const categoriesNames = await categoryService.getCategoriesNames()
+
+  res.status(200).json(categoriesNames)
+}
+
 module.exports = {
-  createCategory
+  createCategory,
+  getCategoriesNames
 }
