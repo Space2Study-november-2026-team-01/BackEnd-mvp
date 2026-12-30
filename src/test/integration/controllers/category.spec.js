@@ -3,20 +3,56 @@ const testUserAuthentication = require('~/utils/testUserAuth')
 const Category = require('~/models/category')
 
 const {
-  roles: { ADMIN, TUTOR }
+  roles: { ADMIN, STUDENT, TUTOR, SUPERADMIN }
 } = require('~/consts/auth')
+const { BAD_REQUEST, INVALID_ID, DOCUMENT_NOT_FOUND } = require('~/consts/errors')
+const { expectError } = require('~/test/helpers')
 
 const endpointUrl = '/categories/'
 
 const studentUserData = {
-  role: 'student',
+  role: STUDENT,
   firstName: 'Student',
   lastName: 'Tester',
   email: 'student.category.test@gmail.com',
   password: 'Qwerty123@',
   FAQ: { student: [{ question: 'question1', answer: 'answer1' }] },
   isEmailConfirmed: true,
-  lastLoginAs: 'student'
+  lastLoginAs: STUDENT
+}
+
+const tutorUserData = {
+  role: TUTOR,
+  firstName: 'Tutor',
+  lastName: 'Tester',
+  email: 'tutor.category.test@gmail.com',
+  password: 'Qwerty123@',
+  appLanguage: 'en',
+  isEmailConfirmed: true,
+  lastLogin: new Date().toJSON(),
+  lastLoginAs: TUTOR
+}
+
+const adminUserData = {
+  role: ADMIN,
+  firstName: 'Admin',
+  lastName: 'Tester',
+  email: 'admin.category.test@gmail.com',
+  password: 'Qwerty123@',
+  FAQ: { student: [{ question: 'question1', answer: 'answer1' }] },
+  isEmailConfirmed: true,
+  lastLoginAs: ADMIN
+}
+
+const superadminUserData = {
+  role: SUPERADMIN,
+  firstName: 'Super',
+  lastName: 'Admin',
+  email: 'superadmin.category.test@gmail.com',
+  password: 'Qwerty123@',
+  FAQ: { student: [{ question: 'question1', answer: 'answer1' }] },
+  isEmailConfirmed: true,
+  lastLoginAs: ADMIN
 }
 
 const categoryData = {
@@ -28,26 +64,17 @@ const categoryData = {
 }
 
 describe('Category controller', () => {
-  let app, server, adminAccessToken, studentAccessToken, tutorAccessToken
+  let app, server, adminAccessToken, studentAccessToken, tutorAccessToken, superadminAccessToken
 
   beforeAll(async () => {
     ;({ app, server } = await serverInit())
   })
 
   beforeEach(async () => {
-    adminAccessToken = await testUserAuthentication(app, {
-      ...studentUserData,
-      role: ADMIN,
-      email: 'admin.category.test@gmail.com',
-      lastLoginAs: ADMIN
-    })
+    adminAccessToken = await testUserAuthentication(app, adminUserData)
     studentAccessToken = await testUserAuthentication(app, studentUserData)
-    tutorAccessToken = await testUserAuthentication(app, {
-      ...studentUserData,
-      role: TUTOR,
-      email: 'tutor.category.test@gmail.com',
-      lastLoginAs: TUTOR
-    })
+    tutorAccessToken = await testUserAuthentication(app, tutorUserData)
+    superadminAccessToken = await testUserAuthentication(app, superadminUserData)
   })
 
   afterEach(async () => {
@@ -161,6 +188,125 @@ describe('Category controller', () => {
     })
   })
 
+  describe(`GET ${endpointUrl}`, () => {
+    beforeEach(async () => {
+      await Category.create([{ name: 'Mathematics' }, { name: 'Physics' }, { name: 'Chemistry' }])
+    })
+
+    it('should get all categories as a student', async () => {
+      const response = await app.get(endpointUrl).set('Cookie', [`accessToken=${studentAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toHaveLength(3)
+      expect(response.body.map(({ name }) => name)).toEqual(
+        expect.arrayContaining(['Mathematics', 'Physics', 'Chemistry'])
+      )
+    })
+
+    it('should get all categories as a tutor', async () => {
+      const response = await app.get(endpointUrl).set('Cookie', [`accessToken=${tutorAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toHaveLength(3)
+      expect(response.body.map(({ name }) => name)).toEqual(
+        expect.arrayContaining(['Mathematics', 'Physics', 'Chemistry'])
+      )
+    })
+
+    it('should reject a request without authentication', async () => {
+      const response = await app.get(endpointUrl)
+
+      expect(response.statusCode).toBe(401)
+    })
+
+    it('should return an empty array when there are no categories', async () => {
+      await Category.deleteMany({})
+
+      const response = await app.get(endpointUrl).set('Cookie', [`accessToken=${studentAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toEqual([])
+    })
+
+    it('should get all categories as an admin', async () => {
+      const response = await app.get(endpointUrl).set('Cookie', [`accessToken=${adminAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toHaveLength(3)
+      expect(response.body.map(({ name }) => name)).toEqual(
+        expect.arrayContaining(['Mathematics', 'Physics', 'Chemistry'])
+      )
+    })
+
+    it('should get all categories as a superadmin', async () => {
+      const response = await app.get(endpointUrl).set('Cookie', [`accessToken=${superadminAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toHaveLength(3)
+      expect(response.body.map(({ name }) => name)).toEqual(
+        expect.arrayContaining(['Mathematics', 'Physics', 'Chemistry'])
+      )
+    })
+  })
+
+  describe(`GET ${endpointUrl}names`, () => {
+    it('should return category IDs and names for a student', async () => {
+      const category = await Category.create({ name: 'Mathematics' })
+
+      const response = await app.get(`${endpointUrl}names`).set('Cookie', [`accessToken=${studentAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toEqual([
+        {
+          _id: category._id.toString(),
+          name: category.name
+        }
+      ])
+    })
+
+    it('should return an empty array when no categories exist', async () => {
+      const response = await app.get(`${endpointUrl}names`).set('Cookie', [`accessToken=${studentAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toEqual([])
+    })
+
+    it('should allow tutors to retrieve category names', async () => {
+      const category = await Category.create({ name: 'Physics' })
+
+      const response = await app.get(`${endpointUrl}names`).set('Cookie', [`accessToken=${tutorAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toEqual([
+        {
+          _id: category._id.toString(),
+          name: category.name
+        }
+      ])
+    })
+
+    it('should reject a request without authentication', async () => {
+      const response = await app.get(`${endpointUrl}names`)
+
+      expect(response.statusCode).toBe(401)
+    })
+
+    it('should reject users with unauthorized roles', async () => {
+      const response = await app.get(`${endpointUrl}names`).set('Cookie', [`accessToken=${adminAccessToken}`])
+
+      expect(response.statusCode).toBe(403)
+    })
+
+    it('should reject unsupported query parameters', async () => {
+      const response = await app
+        .get(`${endpointUrl}names`)
+        .query({ name: 'math' })
+        .set('Cookie', [`accessToken=${studentAccessToken}`])
+
+      expectError(400, BAD_REQUEST, response)
+    })
+  })
+
   describe(`GET ${endpointUrl}:id`, () => {
     it('should get a category by ID', async () => {
       const createdCategory = await Category.create(categoryData)
@@ -182,13 +328,13 @@ describe('Category controller', () => {
         .get(`${endpointUrl}507f1f77bcf86cd799439011`)
         .set('Cookie', [`accessToken=${adminAccessToken}`])
 
-      expect(response.statusCode).toBe(404)
+      expectError(404, DOCUMENT_NOT_FOUND(['Category']), response)
     })
 
     it('should return 400 for an invalid category ID', async () => {
       const response = await app.get(`${endpointUrl}invalid-id`).set('Cookie', [`accessToken=${adminAccessToken}`])
 
-      expect(response.statusCode).toBe(400)
+      expectError(400, INVALID_ID, response)
     })
 
     it('should reject a request without authentication', async () => {
@@ -219,6 +365,15 @@ describe('Category controller', () => {
 
       expect(response.statusCode).toBe(200)
       expect(response.body.name).toBe(categoryData.name)
+    })
+
+    it('should keep category names available after adding get by id', async () => {
+      const category = await Category.create({ name: 'Physics' })
+
+      const response = await app.get(`${endpointUrl}names`).set('Cookie', [`accessToken=${studentAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toEqual([{ _id: category._id.toString(), name: category.name }])
     })
   })
 })

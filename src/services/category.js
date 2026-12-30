@@ -7,6 +7,14 @@ const categoryService = {
     return await Category.create(data)
   },
 
+  getCategories: async () => {
+    return await Category.find().lean().exec()
+  },
+
+  getCategoriesNames: async () => {
+    return await Category.find().select('_id name').lean().exec()
+  },
+
   getCategoryById: async (id) => {
     const category = await Category.findById(id).lean().exec()
 
