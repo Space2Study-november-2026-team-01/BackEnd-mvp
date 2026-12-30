@@ -80,6 +80,10 @@ const errors = {
     code: 'LOCATION_PROVIDER_TIMEOUT',
     message: 'The location provider request timed out.'
   },
+  INVALID_COUNTRY_CODE: {
+    code: 'INVALID_COUNTRY_CODE',
+    message: 'Country code must consist of two letters.'
+  },
   UNAUTHORIZED: {
     code: 'UNAUTHORIZED',
     message: 'The requested URL requires user authorization.'

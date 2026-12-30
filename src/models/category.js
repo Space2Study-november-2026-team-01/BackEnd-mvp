@@ -8,7 +8,7 @@ const categorySchema = new Schema(
     name: {
       type: String,
       required: [true, FIELD_CANNOT_BE_EMPTY('name')],
-      unique: true
+      trim: true
     },
     appearance: {
       icon: {
@@ -24,6 +24,11 @@ const categorySchema = new Schema(
     }
   },
   { timestamps: true, versionKey: false }
+)
+
+categorySchema.index(
+  { name: 1 },
+  { unique: true, collation: { locale: 'en', strength: 2 }, name: 'name_case_insensitive_unique' }
 )
 
 module.exports = model(CATEGORY, categorySchema)

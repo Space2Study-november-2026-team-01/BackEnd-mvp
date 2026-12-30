@@ -1,40 +1,34 @@
-const express = require('express')
+const router = require('express').Router()
+
 const subjectController = require('~/controllers/subject')
 const Subject = require('~/models/subject')
+const Category = require('~/models/category')
 const {
   roles: { ADMIN }
 } = require('~/consts/auth')
 const { authMiddleware, restrictTo } = require('~/middlewares/auth')
 const idValidation = require('~/middlewares/idValidation')
 const isEntityValid = require('~/middlewares/entityValidation')
+const subjectCreateValidation = require('~/middlewares/subjectCreateValidation')
 const asyncWrapper = require('~/middlewares/asyncWrapper')
-const Category = require('~/models/category')
-
-const router = express.Router()
 
 router.use(authMiddleware)
+router.param('id', idValidation)
 
 router.get('/', asyncWrapper(subjectController.getSubjects))
-
 router.post(
   '/',
   restrictTo(ADMIN),
+  subjectCreateValidation,
   isEntityValid({ body: [{ model: Category, idName: 'category' }] }),
   asyncWrapper(subjectController.createSubject)
 )
-
+router.get('/:id', asyncWrapper(subjectController.getSubjectById))
 router.delete(
   '/:id',
   restrictTo(ADMIN),
-  (req, res, next) => idValidation(req, res, next, req.params.id),
   isEntityValid({ params: [{ model: Subject, idName: 'id' }] }),
   asyncWrapper(subjectController.deleteSubject)
-)
-
-router.get(
-  '/:id',
-  (req, res, next) => idValidation(req, res, next, req.params.id),
-  asyncWrapper(subjectController.getSubjectById)
 )
 
 module.exports = router

@@ -2,3 +2,5 @@ node_modules
 src/test/coverage
 coverage
 package-lock.json
+src/data/city-names-uk.json
+src/data/ua-cities.json

@@ -1,17 +1,14 @@
 const subjectService = require('~/services/subject')
+const { createBadRequestError } = require('~/utils/errorsHelper')
 
-const deleteSubject = async (req, res) => {
-  const { id } = req.params
+const getNamesByCategoryId = async (req, res) => {
+  if (Object.keys(req.query).length) {
+    throw createBadRequestError()
+  }
 
-  await subjectService.deleteSubject(id)
+  const subjects = await subjectService.getNamesByCategoryId(req.params.id)
 
-  res.status(204).end()
-}
-
-const createSubject = async (req, res) => {
-  const subject = await subjectService.createSubject(req.body)
-
-  res.status(201).json(subject)
+  res.status(200).json(subjects)
 }
 
 const getSubjects = async (_req, res) => {
@@ -28,4 +25,24 @@ const getSubjectById = async (req, res) => {
   res.status(200).json(subject)
 }
 
-module.exports = { deleteSubject, createSubject, getSubjects, getSubjectById }
+const createSubject = async (req, res) => {
+  const subject = await subjectService.createSubject(req.body)
+
+  res.status(201).json(subject)
+}
+
+const deleteSubject = async (req, res) => {
+  const { id } = req.params
+
+  await subjectService.deleteSubject(id)
+
+  res.status(204).end()
+}
+
+module.exports = {
+  getNamesByCategoryId,
+  getSubjects,
+  getSubjectById,
+  createSubject,
+  deleteSubject
+}
