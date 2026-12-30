@@ -6,7 +6,7 @@ const testUserAuthentication = require('~/utils/testUserAuth')
 const Category = require('~/models/category')
 const Subject = require('~/models/subject')
 const {
-  roles: { ADMIN, STUDENT }
+  roles: { ADMIN, STUDENT, TUTOR }
 } = require('~/consts/auth')
 const { BAD_REQUEST, DOCUMENT_NOT_FOUND, INVALID_ID, UNAUTHORIZED, FORBIDDEN } = require('~/consts/errors')
 
@@ -24,8 +24,20 @@ const studentUserData = {
   lastLoginAs: STUDENT
 }
 
+const tutorUserData = {
+  role: TUTOR,
+  firstName: 'Tutor',
+  lastName: 'Tester',
+  email: 'tutor.subject.update.test@gmail.com',
+  password: 'Qwerty123@',
+  appLanguage: 'en',
+  isEmailConfirmed: true,
+  lastLogin: new Date().toJSON(),
+  lastLoginAs: TUTOR
+}
+
 describe('Subject update controller', () => {
-  let app, server, adminAccessToken, studentAccessToken, category, subject
+  let app, server, adminAccessToken, studentAccessToken, tutorAccessToken, category, subject
 
   beforeAll(async () => {
     ;({ app, server } = await serverInit())
@@ -35,6 +47,7 @@ describe('Subject update controller', () => {
     await Subject.createIndexes()
     adminAccessToken = await testUserAuthentication(app, { role: ADMIN })
     studentAccessToken = await testUserAuthentication(app, studentUserData)
+    tutorAccessToken = await testUserAuthentication(app, tutorUserData)
     category = await Category.create({ name: 'Mathematics' })
     subject = await Subject.create({
       name: 'Algebra',
@@ -172,5 +185,15 @@ describe('Subject update controller', () => {
       .set('Cookie', [`accessToken=${studentAccessToken}`])
 
     expectError(403, FORBIDDEN, response)
+  })
+
+  it('rejects tutors from updating a subject', async () => {
+    const response = await app
+      .patch(`${endpointUrl}${subject._id}`)
+      .send({ name: 'Geometry' })
+      .set('Cookie', [`accessToken=${tutorAccessToken}`])
+
+    expectError(403, FORBIDDEN, response)
+    expect((await Subject.findById(subject._id)).name).toBe('Algebra')
   })
 })
