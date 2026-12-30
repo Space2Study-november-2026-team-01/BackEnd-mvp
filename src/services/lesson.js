@@ -1,9 +1,40 @@
+const mongoose = require('mongoose')
+
 const Lesson = require('~/models/lesson')
-const { DOCUMENT_NOT_FOUND } = require('~/consts/errors')
+const ResourcesCategory = require('~/models/resourcesCategory')
+const { INVALID_ID, DOCUMENT_NOT_FOUND } = require('~/consts/errors')
 const { createError, createForbiddenError } = require('~/utils/errorsHelper')
 const { roles } = require('~/consts/auth')
 
 const lessonService = {
+  createLesson: async (author, role, data) => {
+    const { title, description, content, category } = data
+
+    if (category) {
+      if (!mongoose.Types.ObjectId.isValid(category)) {
+        throw createError(400, INVALID_ID)
+      }
+
+      const resourcesCategory = await ResourcesCategory.findById(category).exec()
+
+      if (!resourcesCategory) {
+        throw createError(404, DOCUMENT_NOT_FOUND([ResourcesCategory.modelName]))
+      }
+
+      if (role === roles.TUTOR && resourcesCategory.author.toString() !== author) {
+        throw createForbiddenError()
+      }
+    }
+
+    return await Lesson.create({
+      title,
+      description,
+      content,
+      author,
+      category: category || null
+    })
+  },
+
   deleteLesson: async (id, currentUserId, role) => {
     const lesson = await Lesson.findById(id).exec()
 

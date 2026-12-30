@@ -8,10 +8,9 @@ const {
 } = require('~/consts/auth')
 
 router.use(authMiddleware)
-router.use(restrictTo(TUTOR, ADMIN))
-
 router.param('id', idValidation)
 
-router.delete('/:id', asyncWrapper(lessonController.deleteLesson))
+router.post('/', restrictTo(TUTOR, ADMIN), asyncWrapper(lessonController.createLesson))
+router.delete('/:id', restrictTo(TUTOR, ADMIN), asyncWrapper(lessonController.deleteLesson))
 
 module.exports = router
