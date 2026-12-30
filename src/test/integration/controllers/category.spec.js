@@ -187,11 +187,18 @@ describe('Category controller', () => {
     })
 
     it('should allow tutors to retrieve category names', async () => {
+      const category = await Category.create({ name: 'Physics' })
       const tutorAccessToken = await testUserAuthentication(app, tutorUserData)
 
       const response = await app.get(`${endpointUrl}names`).set('Cookie', [`accessToken=${tutorAccessToken}`])
 
       expect(response.statusCode).toBe(200)
+      expect(response.body).toEqual([
+        {
+          _id: category._id.toString(),
+          name: category.name
+        }
+      ])
     })
 
     it('should reject a request without authentication', async () => {
