@@ -1,7 +1,7 @@
 const Offer = require('~/models/offer')
 
 const { DOCUMENT_NOT_FOUND } = require('~/consts/errors')
-const { createError } = require('~/utils/errorsHelper')
+const { createError, createForbiddenError } = require('~/utils/errorsHelper')
 
 const filterAllowedFields = require('~/utils/filterAllowedFields')
 const { allowedOfferFieldsForUpdate } = require('~/validation/services/offer')
@@ -59,6 +59,14 @@ const offerService = {
 
     const offer = await Offer.findById(id)
 
+    if (!offer) {
+      throw createError(404, DOCUMENT_NOT_FOUND('Offer'))
+    }
+
+    if (offer.author.toString() !== currentUserId.toString()) {
+      throw createForbiddenError()
+    }
+
     for (let field in filteredUpdateData) {
       offer[field] = filteredUpdateData[field]
     }
@@ -67,8 +75,18 @@ const offerService = {
     await offer.save()
   },
 
-  deleteOffer: async (id) => {
-    await Offer.findByIdAndRemove(id).exec()
+  deleteOffer: async (id, currentUserId) => {
+    const offer = await Offer.findById(id)
+
+    if (!offer) {
+      throw createError(404, DOCUMENT_NOT_FOUND('Offer'))
+    }
+
+    if (offer.author.toString() !== currentUserId.toString()) {
+      throw createForbiddenError()
+    }
+
+    await offer.deleteOne()
   }
 }
 

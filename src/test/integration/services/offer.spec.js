@@ -146,11 +146,76 @@ describe('Offer service', () => {
         price: 100
       })
 
-      await offerService.deleteOffer(offer._id)
+      await offerService.deleteOffer(offer._id, author._id)
 
       const deletedOffer = await Offer.findById(offer._id)
 
       expect(deletedOffer).toBeNull()
+    })
+  })
+
+  describe('offer author involvement', () => {
+    const createUser = (email, firstName) =>
+      User.create({
+        role: ['tutor'],
+        firstName,
+        lastName: 'Test',
+        email,
+        password: 'testpass_135'
+      })
+
+    it('should update an offer by its author', async () => {
+      const author = await createUser('author.update@gmail.com', 'Author')
+      const offer = await offerService.createOffer(author._id, 'tutor', {
+        title: 'English lessons',
+        price: 100
+      })
+
+      await offerService.updateOffer(offer._id, author._id, {
+        title: 'Updated English lessons'
+      })
+
+      const updatedOffer = await Offer.findById(offer._id)
+
+      expect(updatedOffer.title).toBe('Updated English lessons')
+    })
+
+    it('should forbid updating an offer by a non-author', async () => {
+      const author = await createUser('author.forbid.update@gmail.com', 'Author')
+      const anotherUser = await createUser('another.update@gmail.com', 'Another')
+      const offer = await offerService.createOffer(author._id, 'tutor', {
+        title: 'English lessons',
+        price: 100
+      })
+
+      await expect(
+        offerService.updateOffer(offer._id, anotherUser._id, {
+          title: 'Updated English lessons'
+        })
+      ).rejects.toMatchObject({ status: 403, code: 'FORBIDDEN' })
+    })
+
+    it('should forbid deleting an offer by a non-author', async () => {
+      const author = await createUser('author.forbid.delete@gmail.com', 'Author')
+      const anotherUser = await createUser('another.delete@gmail.com', 'Another')
+      const offer = await offerService.createOffer(author._id, 'tutor', {
+        title: 'English lessons',
+        price: 100
+      })
+
+      await expect(offerService.deleteOffer(offer._id, anotherUser._id)).rejects.toMatchObject({
+        status: 403,
+        code: 'FORBIDDEN'
+      })
+      expect(await Offer.findById(offer._id)).not.toBeNull()
+    })
+
+    it('should return not found when updating a missing offer', async () => {
+      const author = await createUser('author.missing.update@gmail.com', 'Author')
+
+      await expect(
+        offerService.updateOffer(new mongoose.Types.ObjectId(), author._id, { title: 'Missing' })
+      ).rejects.toMatchObject({ status: 404, code: 'DOCUMENT_NOT_FOUND' })
     })
   })
 
