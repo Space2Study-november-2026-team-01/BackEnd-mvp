@@ -1,5 +1,6 @@
 const getUniqueFields = (message) => {
-  const content = message.match(/\{([^}]+)\}/)[1]
+  const dupKey = message.match(/dup key:\s*\{([^}]+)\}/)
+  const content = (dupKey || message.match(/\{([^}]+)\}/))[1]
 
   const uniqueFields = content.match(/\b(\w+)(?=:)/g).join(', ')
 

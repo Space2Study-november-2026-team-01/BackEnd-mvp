@@ -1,7 +1,7 @@
 const Offer = require('~/models/offer')
 
 const { DOCUMENT_NOT_FOUND } = require('~/consts/errors')
-const { createError } = require('~/utils/errorsHelper')
+const { createError, createForbiddenError } = require('~/utils/errorsHelper')
 
 const filterAllowedFields = require('~/utils/filterAllowedFields')
 const { allowedOfferFieldsForUpdate } = require('~/validation/services/offer')
@@ -18,6 +18,8 @@ const offerService = {
         path: 'author',
         select: ['firstName', 'lastName', 'totalReviews', 'averageRating', 'photo', 'professionalSummary', 'FAQ']
       })
+      .populate({ path: 'category', select: ['name', 'appearance'] })
+      .populate({ path: 'subject', select: ['name'] })
       .lean()
       .exec()
 
@@ -62,7 +64,7 @@ const offerService = {
     }
 
     if (offer.author.toString() !== currentUserId.toString()) {
-      throw createError(403, 'You are not authorized to update this offer')
+      throw createForbiddenError()
     }
 
     for (let field in filteredUpdateData) {
@@ -81,7 +83,7 @@ const offerService = {
     }
 
     if (offer.author.toString() !== currentUserId.toString()) {
-      throw createError(403, 'You are not authorized to delete this offer')
+      throw createForbiddenError()
     }
 
     await offer.deleteOne()

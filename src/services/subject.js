@@ -3,16 +3,24 @@ const { DOCUMENT_NOT_FOUND } = require('~/consts/errors')
 const { createError } = require('~/utils/errorsHelper')
 
 const subjectService = {
-  getSubjects: async () => {
-    return await Subject.find().exec()
+  getNamesByCategoryId: async (categoryId) => {
+    const filter = categoryId ? { category: categoryId } : {}
+
+    return await Subject.find(filter).select('_id name').lean().exec()
   },
 
-  deleteSubject: async (id) => {
-    const subject = await Subject.findByIdAndDelete(id).exec()
+  getSubjects: async () => {
+    return await Subject.find().lean().exec()
+  },
+
+  getSubjectById: async (id) => {
+    const subject = await Subject.findById(id).lean().exec()
 
     if (!subject) {
       throw createError(404, DOCUMENT_NOT_FOUND([Subject.modelName]))
     }
+
+    return subject
   },
 
   createSubject: async (data) => {
@@ -24,14 +32,12 @@ const subjectService = {
     })
   },
 
-  getSubjectById: async (id) => {
-    const subject = await Subject.findById(id).exec()
+  deleteSubject: async (id) => {
+    const subject = await Subject.findByIdAndDelete(id).exec()
 
     if (!subject) {
       throw createError(404, DOCUMENT_NOT_FOUND([Subject.modelName]))
     }
-
-    return subject
   }
 }
 
