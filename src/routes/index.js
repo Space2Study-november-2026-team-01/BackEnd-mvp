@@ -10,6 +10,7 @@ const category = require('~/routes/category')
 const offer = require('~/routes/offer')
 const location = require('~/routes/location')
 const subjectUpdate = require('~/routes/subjectUpdate')
+const lesson = require('~/routes/lesson')
 
 router.use('/auth', auth)
 router.use('/users', user)
@@ -21,5 +22,6 @@ router.use('/categories', category)
 router.use('/offers', offer)
 router.use('/locations', location)
 router.use('/subjects', subjectUpdate)
+router.use('/lessons', lesson)
 
 module.exports = router
