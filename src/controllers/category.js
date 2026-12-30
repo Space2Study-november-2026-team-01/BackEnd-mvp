@@ -9,6 +9,12 @@ const createCategory = async (req, res) => {
   res.status(201).json(newCategory)
 }
 
+const getCategories = async (_req, res) => {
+  const categories = await categoryService.getCategories()
+
+  res.status(200).json(categories)
+}
+
 const getCategoriesNames = async (req, res) => {
   if (Object.keys(req.query).length) {
     throw createBadRequestError()
@@ -21,5 +27,6 @@ const getCategoriesNames = async (req, res) => {
 
 module.exports = {
   createCategory,
+  getCategories,
   getCategoriesNames
 }

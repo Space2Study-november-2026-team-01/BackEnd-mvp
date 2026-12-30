@@ -13,6 +13,7 @@ const {
 } = require('~/consts/auth')
 
 router.get('/names', authMiddleware, restrictTo(STUDENT, TUTOR), asyncWrapper(categoryController.getCategoriesNames))
+router.get('/', authMiddleware, asyncWrapper(categoryController.getCategories))
 router.post('/', authMiddleware, restrictTo(ADMIN), asyncWrapper(categoryController.createCategory))
 router.param('id', idValidation)
 router.get(
