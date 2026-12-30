@@ -126,6 +126,22 @@ describe('Subject names controller', () => {
     expect(response.body).toEqual([])
   })
 
+  it('allows tutors to retrieve subject names by category ID', async () => {
+    const category = await Category.create({ name: 'Mathematics' })
+    const subject = await Subject.create({
+      name: 'Algebra',
+      category: category._id
+    })
+    const tutorAccessToken = await createUserToken(app, TUTOR, 'tutor.subject.category.test@gmail.com')
+
+    const response = await app
+      .get(`${endpointUrl}/${category._id}/subjects/names`)
+      .set('Cookie', [`accessToken=${tutorAccessToken}`])
+
+    expect(response.statusCode).toBe(200)
+    expect(response.body).toEqual([{ _id: subject.id, name: subject.name }])
+  })
+
   it('rejects roles other than student and tutor', async () => {
     const response = await app.get(`${endpointUrl}/subjects/names`).set('Cookie', [`accessToken=${adminAccessToken}`])
 
