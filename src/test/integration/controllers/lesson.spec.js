@@ -4,6 +4,7 @@ const { UNAUTHORIZED, FORBIDDEN, DOCUMENT_NOT_FOUND, INVALID_ID } = require('~/c
 const testUserAuthentication = require('~/utils/testUserAuth')
 const TokenService = require('~/services/token')
 const ResourcesCategory = require('~/models/resourcesCategory')
+const Lesson = require('~/models/lesson')
 const { roles } = require('~/consts/auth')
 const User = require('~/models/user')
 const { hashPassword } = require('~/utils/password')
@@ -264,6 +265,82 @@ describe('Lesson controller', () => {
 
       expect(response.status).toBe(409)
       expect(response.body.code).toBe('VALIDATION_ERROR')
+    })
+  })
+
+  describe(`DELETE ${endpointUrl}:id`, () => {
+    let lesson
+
+    beforeEach(async () => {
+      lesson = await Lesson.create({
+        ...testLessonData,
+        author: currentUser.id
+      })
+    })
+
+    it('should delete a lesson as tutor', async () => {
+      const response = await app.delete(`${endpointUrl}${lesson._id}`).set('Cookie', `accessToken=${accessToken}`)
+
+      expect(response.statusCode).toBe(204)
+      expect(await Lesson.findById(lesson._id)).toBeNull()
+    })
+
+    it('should delete a lesson as admin', async () => {
+      const response = await app.delete(`${endpointUrl}${lesson._id}`).set('Cookie', `accessToken=${adminAccessToken}`)
+
+      expect(response.statusCode).toBe(204)
+      expect(await Lesson.findById(lesson._id)).toBeNull()
+    })
+
+    it('should return 404 if lesson does not exist', async () => {
+      const nonExistentLessonId = '507f1f77bcf86cd799439011'
+
+      const response = await app
+        .delete(`${endpointUrl}${nonExistentLessonId}`)
+        .set('Cookie', `accessToken=${accessToken}`)
+
+      expectError(404, DOCUMENT_NOT_FOUND(['Lesson']), response)
+    })
+
+    it('should return 400 if lesson ID is invalid', async () => {
+      const response = await app.delete(`${endpointUrl}invalid-id`).set('Cookie', `accessToken=${accessToken}`)
+
+      expectError(400, INVALID_ID, response)
+    })
+
+    it('should not allow a tutor to delete another tutor lesson', async () => {
+      const anotherTutor = await User.create({
+        ...tutorUserData,
+        email: 'another.tutor.delete.lesson@gmail.com',
+        password: await hashPassword(tutorUserData.password)
+      })
+      const anotherLesson = await Lesson.create({
+        ...testLessonData,
+        author: anotherTutor._id
+      })
+
+      const response = await app
+        .delete(`${endpointUrl}${anotherLesson._id}`)
+        .set('Cookie', `accessToken=${accessToken}`)
+
+      expectError(403, FORBIDDEN, response)
+      expect(await Lesson.findById(anotherLesson._id)).not.toBeNull()
+    })
+
+    it('should not allow student to delete a lesson', async () => {
+      const response = await app
+        .delete(`${endpointUrl}${lesson._id}`)
+        .set('Cookie', `accessToken=${studentAccessToken}`)
+
+      expect(response.statusCode).toBe(403)
+      expect(await Lesson.findById(lesson._id)).not.toBeNull()
+    })
+
+    it('should not allow unauthorized user to delete a lesson', async () => {
+      const response = await app.delete(`${endpointUrl}${lesson._id}`)
+
+      expect(response.statusCode).toBe(401)
+      expect(await Lesson.findById(lesson._id)).not.toBeNull()
     })
   })
 })

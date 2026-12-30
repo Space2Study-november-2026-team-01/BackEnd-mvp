@@ -121,3 +121,33 @@
  *       409:
  *         description: Validation error
  */
+
+/**
+ * @swagger
+ * /lessons/{id}:
+ *   delete:
+ *     summary: Delete a lesson
+ *     description: Delete a lesson by ID. Tutors can delete only their own lessons, while admins can delete any lesson.
+ *     tags: [Lessons]
+ *     security:
+ *       - accessToken: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Lesson ID
+ *         schema:
+ *           type: string
+ *           example: 65f123456789012345678901
+ *     responses:
+ *       204:
+ *         description: Lesson deleted successfully.
+ *       400:
+ *         description: Invalid lesson ID.
+ *       401:
+ *         description: Unauthorized. Authentication is required.
+ *       403:
+ *         description: Forbidden. Only tutors and admins can delete lessons.
+ *       404:
+ *         description: Lesson not found.
+ */

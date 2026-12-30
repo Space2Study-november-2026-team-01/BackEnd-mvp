@@ -33,6 +33,20 @@ const lessonService = {
       author,
       category: category || null
     })
+  },
+
+  deleteLesson: async (id, currentUserId, role) => {
+    const lesson = await Lesson.findById(id).exec()
+
+    if (!lesson) {
+      throw createError(404, DOCUMENT_NOT_FOUND([Lesson.modelName]))
+    }
+
+    if (role !== roles.ADMIN && lesson.author.toString() !== currentUserId) {
+      throw createForbiddenError()
+    }
+
+    await Lesson.findByIdAndDelete(id).exec()
   }
 }
 
