@@ -10,6 +10,13 @@ const lessonController = {
     res.status(201).send(newLesson)
   },
 
+  getLessonById: async (req, res) => {
+    const { id } = req.params
+    const lesson = await lessonService.getLessonById(id)
+
+    res.status(200).json(lesson)
+  },
+
   deleteLesson: async (req, res) => {
     const { id } = req.params
     const { id: currentUserId, role } = req.user

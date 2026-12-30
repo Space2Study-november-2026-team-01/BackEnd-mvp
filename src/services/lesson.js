@@ -35,6 +35,16 @@ const lessonService = {
     })
   },
 
+  getLessonById: async (id) => {
+    const lesson = await Lesson.findById(id).lean().exec()
+
+    if (!lesson) {
+      throw createError(404, DOCUMENT_NOT_FOUND([Lesson.modelName]))
+    }
+
+    return lesson
+  },
+
   deleteLesson: async (id, currentUserId, role) => {
     const lesson = await Lesson.findById(id).exec()
 

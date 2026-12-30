@@ -1,3 +1,5 @@
+const mongoose = require('mongoose')
+
 const { serverInit, serverCleanup, stopServer } = require('~/test/setup')
 const { expectError } = require('~/test/helpers')
 const { UNAUTHORIZED, FORBIDDEN, DOCUMENT_NOT_FOUND, INVALID_ID } = require('~/consts/errors')
@@ -265,6 +267,56 @@ describe('Lesson controller', () => {
 
       expect(response.status).toBe(409)
       expect(response.body.code).toBe('VALIDATION_ERROR')
+    })
+  })
+
+  describe(`GET ${endpointUrl}:id`, () => {
+    let lesson
+
+    beforeEach(async () => {
+      lesson = await Lesson.create({
+        ...testLessonData,
+        author: currentUser.id
+      })
+    })
+
+    it('should retrieve a lesson by ID', async () => {
+      const response = await app.get(`${endpointUrl}${lesson._id}`).set('Cookie', [`accessToken=${accessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toMatchObject({
+        _id: lesson._id.toString(),
+        title: lesson.title,
+        description: lesson.description,
+        content: lesson.content,
+        author: lesson.author.toString()
+      })
+    })
+
+    it('should allow a student to retrieve a lesson by ID', async () => {
+      const response = await app.get(`${endpointUrl}${lesson._id}`).set('Cookie', [`accessToken=${studentAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body._id).toBe(lesson._id.toString())
+    })
+
+    it('should return 404 for a valid but nonexistent lesson ID', async () => {
+      const missingId = new mongoose.Types.ObjectId().toString()
+      const response = await app.get(`${endpointUrl}${missingId}`).set('Cookie', [`accessToken=${accessToken}`])
+
+      expectError(404, DOCUMENT_NOT_FOUND(['Lesson']), response)
+    })
+
+    it('should reject an invalid lesson ID', async () => {
+      const response = await app.get(`${endpointUrl}invalid-id`).set('Cookie', [`accessToken=${accessToken}`])
+
+      expectError(400, INVALID_ID, response)
+    })
+
+    it('should require authentication', async () => {
+      const response = await app.get(`${endpointUrl}${lesson._id}`)
+
+      expectError(401, UNAUTHORIZED, response)
     })
   })
 

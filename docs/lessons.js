@@ -125,6 +125,33 @@
 /**
  * @swagger
  * /lessons/{id}:
+ *   get:
+ *     summary: Get a lesson by ID
+ *     description: Retrieve the details of a lesson by its ID. Authentication is required.
+ *     tags: [Lessons]
+ *     security:
+ *       - accessToken: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Lesson MongoDB ObjectId.
+ *         example: 65f123456789012345678901
+ *     responses:
+ *       200:
+ *         description: Lesson retrieved successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Lesson'
+ *       400:
+ *         description: The lesson ID is invalid.
+ *       401:
+ *         description: Unauthorized. Authentication is required.
+ *       404:
+ *         description: No lesson exists with the specified ID.
  *   delete:
  *     summary: Delete a lesson
  *     description: Delete a lesson by ID. Tutors can delete only their own lessons, while admins can delete any lesson.

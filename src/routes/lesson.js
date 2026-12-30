@@ -11,6 +11,7 @@ router.use(authMiddleware)
 router.param('id', idValidation)
 
 router.post('/', restrictTo(TUTOR, ADMIN), asyncWrapper(lessonController.createLesson))
+router.get('/:id', asyncWrapper(lessonController.getLessonById))
 router.delete('/:id', restrictTo(TUTOR, ADMIN), asyncWrapper(lessonController.deleteLesson))
 
 module.exports = router
