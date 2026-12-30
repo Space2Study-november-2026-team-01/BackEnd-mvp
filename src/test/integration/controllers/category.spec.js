@@ -5,7 +5,7 @@ const Category = require('~/models/category')
 const {
   roles: { ADMIN, STUDENT, TUTOR, SUPERADMIN }
 } = require('~/consts/auth')
-const { BAD_REQUEST } = require('~/consts/errors')
+const { BAD_REQUEST, INVALID_ID, DOCUMENT_NOT_FOUND } = require('~/consts/errors')
 const { expectError } = require('~/test/helpers')
 
 const endpointUrl = '/categories/'
@@ -304,6 +304,76 @@ describe('Category controller', () => {
         .set('Cookie', [`accessToken=${studentAccessToken}`])
 
       expectError(400, BAD_REQUEST, response)
+    })
+  })
+
+  describe(`GET ${endpointUrl}:id`, () => {
+    it('should get a category by ID', async () => {
+      const createdCategory = await Category.create(categoryData)
+
+      const response = await app
+        .get(`${endpointUrl}${createdCategory._id}`)
+        .set('Cookie', [`accessToken=${adminAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toMatchObject({
+        _id: createdCategory._id.toString(),
+        name: categoryData.name,
+        appearance: categoryData.appearance
+      })
+    })
+
+    it('should return 404 when category does not exist', async () => {
+      const response = await app
+        .get(`${endpointUrl}507f1f77bcf86cd799439011`)
+        .set('Cookie', [`accessToken=${adminAccessToken}`])
+
+      expectError(404, DOCUMENT_NOT_FOUND(['Category']), response)
+    })
+
+    it('should return 400 for an invalid category ID', async () => {
+      const response = await app.get(`${endpointUrl}invalid-id`).set('Cookie', [`accessToken=${adminAccessToken}`])
+
+      expectError(400, INVALID_ID, response)
+    })
+
+    it('should reject a request without authentication', async () => {
+      const createdCategory = await Category.create(categoryData)
+
+      const response = await app.get(`${endpointUrl}${createdCategory._id}`)
+
+      expect(response.statusCode).toBe(401)
+    })
+
+    it('should allow a student to get a category', async () => {
+      const createdCategory = await Category.create(categoryData)
+
+      const response = await app
+        .get(`${endpointUrl}${createdCategory._id}`)
+        .set('Cookie', [`accessToken=${studentAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body.name).toBe(categoryData.name)
+    })
+
+    it('should allow a tutor to get a category', async () => {
+      const createdCategory = await Category.create(categoryData)
+
+      const response = await app
+        .get(`${endpointUrl}${createdCategory._id}`)
+        .set('Cookie', [`accessToken=${tutorAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body.name).toBe(categoryData.name)
+    })
+
+    it('should keep category names available after adding get by id', async () => {
+      const category = await Category.create({ name: 'Physics' })
+
+      const response = await app.get(`${endpointUrl}names`).set('Cookie', [`accessToken=${studentAccessToken}`])
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toEqual([{ _id: category._id.toString(), name: category.name }])
     })
   })
 })

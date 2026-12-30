@@ -23,5 +23,6 @@ router.get(
   isEntityValid({ params: [{ model: Category, idName: 'id' }] }),
   asyncWrapper(subjectController.getNamesByCategoryId)
 )
+router.get('/:id', authMiddleware, asyncWrapper(categoryController.getCategoryById))
 
 module.exports = router
