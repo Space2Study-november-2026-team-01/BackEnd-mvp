@@ -6,7 +6,11 @@ const categoryService = {
   },
 
   getCategories: async () => {
-    return await Category.find().exec()
+    return await Category.find().lean().exec()
+  },
+
+  getCategoriesNames: async () => {
+    return await Category.find().select('_id name').lean().exec()
   }
 }
 
