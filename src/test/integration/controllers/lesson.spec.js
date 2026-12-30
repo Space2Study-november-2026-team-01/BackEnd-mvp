@@ -154,6 +154,45 @@ describe('Lesson controller', () => {
       expect(response.body.items.map(({ title }) => title)).toEqual(['Algebra Basics'])
     })
 
+    it('filters lessons by multiple categories and uncategorized lessons', async () => {
+      const firstCategory = await ResourcesCategory.create({
+        name: 'Algebra',
+        author: currentUser.id
+      })
+      const secondCategory = await ResourcesCategory.create({
+        name: 'Geometry',
+        author: currentUser.id
+      })
+      await Lesson.create([
+        { ...lessonData, title: 'Algebra lesson', category: firstCategory._id, author: currentUser.id },
+        { ...lessonData, title: 'Geometry lesson', category: secondCategory._id, author: currentUser.id },
+        { ...lessonData, title: 'Uncategorized lesson', author: currentUser.id }
+      ])
+
+      const multipleCategoriesResponse = await app
+        .get(endpointUrl)
+        .query({
+          categories: [firstCategory._id.toString(), secondCategory._id.toString()]
+        })
+        .set('Cookie', [`accessToken=${accessToken}`])
+
+      expect(multipleCategoriesResponse.statusCode).toBe(200)
+      expect(multipleCategoriesResponse.body.count).toBe(2)
+      expect(multipleCategoriesResponse.body.items.map(({ title }) => title).sort()).toEqual([
+        'Algebra lesson',
+        'Geometry lesson'
+      ])
+
+      const uncategorizedResponse = await app
+        .get(endpointUrl)
+        .query({ categories: 'null' })
+        .set('Cookie', [`accessToken=${accessToken}`])
+
+      expect(uncategorizedResponse.statusCode).toBe(200)
+      expect(uncategorizedResponse.body.count).toBe(1)
+      expect(uncategorizedResponse.body.items[0].title).toBe('Uncategorized lesson')
+    })
+
     it('rejects invalid query parameters', async () => {
       const invalidQueries = [
         { limit: 0 },

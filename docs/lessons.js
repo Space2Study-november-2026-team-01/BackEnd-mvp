@@ -40,16 +40,11 @@
  *           description: MongoDB ObjectId of the User who authored the lesson.
  *           example: 65f123456789012345678902
  *         category:
- *           type: object
+ *           type: string
  *           nullable: true
- *           description: Resource category, or null when uncategorized.
- *           properties:
- *             _id:
- *               type: string
- *               example: 65f123456789012345678903
- *             name:
- *               type: string
- *               example: Mathematics
+ *           default: null
+ *           description: MongoDB ObjectId of the ResourcesCategory, or null when uncategorized.
+ *           example: 65f123456789012345678903
  *         resourceType:
  *           type: string
  *           enum:
@@ -67,6 +62,22 @@
  *           type: string
  *           format: date-time
  *           example: '2026-01-15T10:30:00.000Z'
+ *     LessonWithCategory:
+ *       allOf:
+ *         - $ref: '#/components/schemas/Lesson'
+ *         - type: object
+ *           properties:
+ *             category:
+ *               type: object
+ *               nullable: true
+ *               description: Populated resource category, or null when uncategorized.
+ *               properties:
+ *                 _id:
+ *                   type: string
+ *                   example: 65f123456789012345678903
+ *                 name:
+ *                   type: string
+ *                   example: Mathematics
  *     LessonsListResponse:
  *       type: object
  *       required:
@@ -79,7 +90,7 @@
  *         items:
  *           type: array
  *           items:
- *             $ref: '#/components/schemas/Lesson'
+ *             $ref: '#/components/schemas/LessonWithCategory'
  */
 
 /**
