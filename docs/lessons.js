@@ -69,7 +69,7 @@
  * /lessons/{id}:
  *   delete:
  *     summary: Delete a lesson
- *     description: Delete a lesson by ID. Only authenticated tutors and admins can delete lessons.
+ *     description: Delete a lesson by ID. Tutors can delete only their own lessons, while admins can delete any lesson.
  *     tags: [Lessons]
  *     security:
  *       - accessToken: []

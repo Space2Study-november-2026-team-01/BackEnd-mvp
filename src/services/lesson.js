@@ -1,13 +1,21 @@
 const Lesson = require('~/models/lesson')
-const { createNotFoundError } = require('~/utils/errorsHelper')
+const { DOCUMENT_NOT_FOUND } = require('~/consts/errors')
+const { createError, createForbiddenError } = require('~/utils/errorsHelper')
+const { roles } = require('~/consts/auth')
 
 const lessonService = {
-  deleteLesson: async (id) => {
-    const deletedLesson = await Lesson.findByIdAndDelete(id).exec()
+  deleteLesson: async (id, currentUserId, role) => {
+    const lesson = await Lesson.findById(id).exec()
 
-    if (!deletedLesson) {
-      throw createNotFoundError()
+    if (!lesson) {
+      throw createError(404, DOCUMENT_NOT_FOUND([Lesson.modelName]))
     }
+
+    if (role !== roles.ADMIN && lesson.author.toString() !== currentUserId) {
+      throw createForbiddenError()
+    }
+
+    await Lesson.findByIdAndDelete(id).exec()
   }
 }
 

@@ -1,8 +1,12 @@
 const { serverInit, serverCleanup, stopServer } = require('~/test/setup')
+const { expectError } = require('~/test/helpers')
 const testUserAuthentication = require('~/utils/testUserAuth')
 const Lesson = require('~/models/lesson')
 const TokenService = require('~/services/token')
 const { roles } = require('~/consts/auth')
+const { DOCUMENT_NOT_FOUND, INVALID_ID, FORBIDDEN } = require('~/consts/errors')
+const User = require('~/models/user')
+const { hashPassword } = require('~/utils/password')
 
 const endpointUrl = '/lessons/'
 
@@ -104,13 +108,32 @@ describe('Lesson controller', () => {
         .delete(`${endpointUrl}${nonExistentLessonId}`)
         .set('Cookie', `accessToken=${accessToken}`)
 
-      expect(response.statusCode).toBe(404)
+      expectError(404, DOCUMENT_NOT_FOUND(['Lesson']), response)
     })
 
     it('should return 400 if lesson ID is invalid', async () => {
       const response = await app.delete(`${endpointUrl}invalid-id`).set('Cookie', `accessToken=${accessToken}`)
 
-      expect(response.statusCode).toBe(400)
+      expectError(400, INVALID_ID, response)
+    })
+
+    it('should not allow a tutor to delete another tutor lesson', async () => {
+      const anotherTutor = await User.create({
+        ...tutorUserData,
+        email: 'another.tutor.delete.lesson@gmail.com',
+        password: await hashPassword(tutorUserData.password)
+      })
+      const anotherLesson = await Lesson.create({
+        ...testLessonData,
+        author: anotherTutor._id
+      })
+
+      const response = await app
+        .delete(`${endpointUrl}${anotherLesson._id}`)
+        .set('Cookie', `accessToken=${accessToken}`)
+
+      expectError(403, FORBIDDEN, response)
+      expect(await Lesson.findById(anotherLesson._id)).not.toBeNull()
     })
 
     it('should not allow student to delete a lesson', async () => {
