@@ -2,8 +2,7 @@ const {
   INTERNAL_SERVER_ERROR,
   DOCUMENT_ALREADY_EXISTS,
   MONGO_SERVER_ERROR,
-  VALIDATION_ERROR,
-  BAD_REQUEST
+  VALIDATION_ERROR
 } = require('~/consts/errors')
 const logger = require('~/logger/logger')
 const getUniqueFields = require('~/utils/getUniqueFields')
@@ -31,12 +30,6 @@ const errorMiddleware = (err, _req, res, _next) => {
       return res.status(409).json({
         status: 409,
         ...VALIDATION_ERROR(message)
-      })
-    },
-    CastError: () => {
-      return res.status(400).json({
-        status: 400,
-        ...BAD_REQUEST
       })
     }
   }

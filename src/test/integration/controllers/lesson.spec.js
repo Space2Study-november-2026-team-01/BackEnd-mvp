@@ -1,6 +1,6 @@
 const { serverInit, serverCleanup, stopServer } = require('~/test/setup')
 const { expectError } = require('~/test/helpers')
-const { UNAUTHORIZED, FORBIDDEN, NOT_FOUND, BAD_REQUEST } = require('~/consts/errors')
+const { UNAUTHORIZED, FORBIDDEN, DOCUMENT_NOT_FOUND, INVALID_ID } = require('~/consts/errors')
 const testUserAuthentication = require('~/utils/testUserAuth')
 const TokenService = require('~/services/token')
 const ResourcesCategory = require('~/models/resourcesCategory')
@@ -188,7 +188,7 @@ describe('Lesson controller', () => {
         .set('Cookie', `accessToken=${accessToken}`)
 
       expect(response.status).toBe(404)
-      expectError(404, NOT_FOUND, response)
+      expectError(404, DOCUMENT_NOT_FOUND(['ResourcesCategory']), response)
     })
 
     it('should return 400 if category ID is invalid', async () => {
@@ -201,7 +201,22 @@ describe('Lesson controller', () => {
         .set('Cookie', `accessToken=${accessToken}`)
 
       expect(response.status).toBe(400)
-      expectError(400, BAD_REQUEST, response)
+      expectError(400, INVALID_ID, response)
+    })
+
+    it('should ignore protected fields from the request body', async () => {
+      const response = await app
+        .post(endpointUrl)
+        .send({
+          ...testLessonData,
+          author: '507f1f77bcf86cd799439011',
+          resourceType: 'quizzes'
+        })
+        .set('Cookie', `accessToken=${accessToken}`)
+
+      expect(response.statusCode).toBe(201)
+      expect(response.body.author).toBe(currentUser.id)
+      expect(response.body.resourceType).toBe('lessons')
     })
 
     it('should not allow student to create a lesson', async () => {

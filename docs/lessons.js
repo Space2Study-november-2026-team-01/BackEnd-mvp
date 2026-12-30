@@ -59,13 +59,20 @@
 
 /**
  * @swagger
+ * tags:
+ *   name: Lessons
+ *   description: API for managing lessons
+ */
+
+/**
+ * @swagger
  * /lessons:
  *   post:
  *     summary: Create a new lesson
  *     description: Creates a lesson. Tutors can use only their own resources categories, while admins can use any existing category.
  *     tags: [Lessons]
  *     security:
- *       - bearerAuth: []
+ *       - accessToken: []
  *     requestBody:
  *       required: true
  *       content:
